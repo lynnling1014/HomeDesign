@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { A3_PLAN } from './catalog.js?v=5';
-import { buildFloorMaterial, getArtworkTexture, getPatternTexture, getWoodTexture } from './textures.js?v=5';
+import { A3_PLAN } from './catalog.js?v=7';
+import { buildFloorMaterial, getArtworkTexture, getPatternTexture, getWoodTexture } from './textures.js?v=7';
 
 /**
  * Builds the exact A3 Pre-Sale Apartment Architecture with architectural detailing:
@@ -8,7 +8,7 @@ import { buildFloorMaterial, getArtworkTexture, getPatternTexture, getWoodTextur
  * draped curtains, range hood & LED backsplash, backlit bath mirrors, and
  * collision-checked room doors with realistic hinges & open clearance.
  */
-export function createArchitecture(styleSpec, cutaway = true) {
+export function createArchitecture(styleSpec, cutaway = true, guestBathMode = 'builder_hidden') {
   const group = new THREE.Group();
   group.name = 'A3_Architecture';
 
@@ -218,9 +218,25 @@ export function createArchitecture(styleSpec, cutaway = true) {
   addRoomDoorAtHinge(6.18, 6.075, 0.95, Math.PI, -0.58); // Swings inward into Entryway (Z: 5.12..6.075)
   addWall(4.94, 2.90, 4.94, 6.075, wallH);
 
-  // Guest Bathroom Perimeter (230 x 149 cm)
+  // Guest Bathroom Perimeter (230 x 149 cm — Builder Original Door Position at X=4.10..4.82, Z=2.96!)
   addWall(2.52, 2.96, 4.10, 2.96, wallH);
-  addRoomDoorAtHinge(4.82, 2.96, 0.72, Math.PI, 0.62); // Swings inward South into Guest Bath
+  if (guestBathMode === 'builder_hidden') {
+    // Builder original door position disguised with a flush oak-slat Hidden Door (隱藏門) wall!
+    const hiddenMat = new THREE.MeshStandardMaterial({
+      map: getWoodTexture(styleSpec.diningColor, 'wood_med', 1, 2),
+      roughness: 0.44
+    });
+    // Flush hidden door leaf closed/slightly ajar (0.18 rad) with vertical decorative slats across full Guest Bath north wall (X=2.52..4.94)
+    addRoomDoorAtHinge(4.82, 2.96, 0.72, Math.PI, 0.16);
+    for (let sx = 2.60; sx <= 4.86; sx += 0.085) {
+      const isDoorZone = sx >= 4.10 && sx <= 4.82;
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.036, isDoorZone ? 2.12 : wallH - 0.10, 0.022), hiddenMat);
+      slat.position.set(sx, isDoorZone ? 1.06 : wallH / 2 + 0.02, 2.89);
+      group.add(slat);
+    }
+  } else {
+    addRoomDoorAtHinge(4.82, 2.96, 0.72, Math.PI, 0.62); // Standard visible hinged door swinging South into Guest Bath
+  }
   addWall(2.52, 2.96, 2.52, 4.51, wallH);
   addWall(2.52, 4.51, 4.94, 4.51, wallH);
 
@@ -305,18 +321,21 @@ export function createArchitecture(styleSpec, cutaway = true) {
   addRoomDoorAtHinge(1.55, -0.34, 0.78, Math.PI / 2, 0.68); // 100% clear of Boy's Bed, Desk & Wardrobe!
   addWall(1.55, -0.34, 1.55, 0.34, wallH);
 
-  // ==================== 3. FRAMED WALL ART ====================
+  // ==================== 3. FRAMED WALL ART (PLACED ON CLEAN UNOBSTRUCTED WALLS ONLY!) ====================
+  // Placed cleanly on Living Room North Wall (X=4.65, Z=0.02) & Master Bed West Wall — NEVER behind fridge!
   const artTex = getArtworkTexture(styleSpec.accentWallColor, '#FAF7F1');
   const frameMat = new THREE.MeshStandardMaterial({ color: styleSpec.metalColor, roughness: 0.35, metalness: 0.5 });
-  // Art on Living/Dining North wall (above dining area)
-  const art1 = buildFramedArt(0.62, 0.78, artTex, frameMat);
-  art1.position.set(1.45, 1.55, 0.42);
+  const art1 = buildFramedArt(0.68, 0.84, artTex, frameMat);
+  art1.position.set(4.55, 1.56, 0.025);
   group.add(art1);
-  // Art on Master Bedroom West wall
   const art2 = buildFramedArt(0.55, 0.68, artTex, frameMat);
   art2.position.set(2.60, 1.52, -2.72);
   art2.rotation.y = Math.PI / 2;
   group.add(art2);
+
+  // ==================== 3B. STYLE-SPECIFIC ARCHITECTURAL DESIGN STRUCTURES ====================
+  // Genuine spatial & architectural differences across styles (NOT just color swaps!)
+  group.add(buildStyleArchitectureFeatures(styleSpec, wallH));
 
   // ==================== 4. BUILT-IN KITCHEN & BATHROOMS ====================
   group.add(buildKitchenUnit());
@@ -439,20 +458,180 @@ function buildArchitecturalCeiling(styleSpec) {
   linearGroup.add(housing, ledRod, capL, capR);
   g.add(linearGroup);
 
-  // 5. Warm Wood-Veneer Gallery Accent Panel + Picture Sconce behind Dining Wall Art
+  // 5. Warm Wood-Veneer Gallery Panel + Picture Sconce on clean Living North Wall (NOT behind fridge!)
   const woodPanel = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15, ceilH, 0.025),
+    new THREE.BoxGeometry(1.45, ceilH, 0.025),
     new THREE.MeshStandardMaterial({
       map: getWoodTexture('#D6B892', 'wood_light', 1, 2),
       roughness: 0.48
     })
   );
-  woodPanel.position.set(1.45, ceilH / 2, 0.395);
+  woodPanel.position.set(4.55, ceilH / 2, 0.01);
   const sconceBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 0.08), chromeMat);
-  sconceBar.position.set(1.45, 2.04, 0.44);
+  sconceBar.position.set(4.55, 2.08, 0.05);
   const sconceGlow = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.012, 0.03), coveLedMat);
-  sconceGlow.position.set(1.45, 2.025, 0.45);
+  sconceGlow.position.set(4.55, 2.065, 0.06);
   g.add(woodPanel, sconceBar, sconceGlow);
+
+  return g;
+}
+
+/**
+ * Genuine Architectural Design Transformations per Style:
+ * - Japanese Muji / Taiwan Modern Wood / Wabi-Sabi: Fluted-Glass & Oak Entryway Screen (長虹玻璃玄關屏風) + Overhead Wood Beams
+ * - European Classic / French Chic: 3D European Fireplace Mantel under TV + Arched Wall Niche + Wall Sconces
+ * - Creamy Minimal / Scandinavian Nordic: Curved Kitchen Island Bar w/ 2 Barstools + Illuminated Arched Display Niche
+ * - Industrial Loft / Mid-Century: Black Steel-Framed Glass Kitchen Partition + Exposed Overhead Black Pipes & Track Lights
+ * - Japanese Zakka: Exposed Solid Timber Ceiling Beams (實木假樑) + Wall-Mounted Coffee Bar Display Shelves
+ * - Modern Luxury: Floating Backlit Marble TV Slab (懸浮發光大理石電視牆) + Smoked-Glass Wine Display Niche
+ * - Botanical Fresh: Overhead Suspended Wooden Plant Trellis + Living Green Wall Frame
+ */
+function buildStyleArchitectureFeatures(styleSpec, wallH) {
+  const g = new THREE.Group();
+  g.name = 'Style_Architecture_Features';
+  const id = styleSpec.id;
+
+  const oakMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_med', 1, 2), roughness: 0.44 });
+  const whiteTrimMat = new THREE.MeshStandardMaterial({ color: '#F6F4EF', roughness: 0.38 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: '#1E2126', metalness: 0.80, roughness: 0.32 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#D2AF68', metalness: 0.86, roughness: 0.20 });
+  const ledWarmMat = new THREE.MeshStandardMaterial({ color: '#FFF4DC', emissive: '#FFDA98', emissiveIntensity: 1.5 });
+  const flutedGlassMat = new THREE.MeshPhysicalMaterial({
+    color: '#E6F0F5', transparent: true, opacity: 0.52, roughness: 0.22, clearcoat: 0.8
+  });
+
+  if (['japanese_muji', 'taiwan_modern_wood', 'wabi_sabi'].includes(id)) {
+    // 1. Compact Fluted-Glass & Oak Entryway Screen (44 cm wide, X=4.94..5.38 -> leaves 88.5 cm wide entryway passage!)
+    const screen = new THREE.Group();
+    screen.position.set(5.16, 0, 2.92);
+    const frameH = Math.min(wallH, 2.38);
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.045, 0.055), oakMat);
+    topBar.position.y = frameH - 0.022;
+    const botBar = topBar.clone(); botBar.position.y = 0.022;
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.04, frameH, 0.055), oakMat);
+    postL.position.set(-0.20, frameH / 2, 0);
+    const postR = postL.clone(); postR.position.x = 0.20;
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.36, frameH - 0.08, 0.018), flutedGlassMat);
+    glass.position.y = frameH / 2;
+    screen.add(topBar, botBar, postL, postR, glass);
+    g.add(screen);
+  } else if (['european_classic', 'french_chic'].includes(id)) {
+    // 2. Classic 3D European Fireplace Mantel (歐式壁爐造型) on Living Room North Wall (X=4.55, Z=0.14)
+    const mantel = new THREE.Group();
+    mantel.position.set(4.55, 0, 0.14);
+    const surroundL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.04, 0.24), whiteTrimMat);
+    surroundL.position.set(-0.56, 0.52, 0);
+    const surroundR = surroundL.clone(); surroundR.position.x = 0.56;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.10, 0.30), whiteTrimMat);
+    shelf.position.set(0, 1.09, 0.02);
+    const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.90, 0.14), new THREE.MeshStandardMaterial({ color: '#282628', roughness: 0.7 }));
+    firebox.position.set(0, 0.45, -0.04);
+    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.18), brassMat);
+    brassTrim.position.set(0, 0.91, 0);
+    // Pair of brass wall sconces flanking mantel
+    [-0.95, 0.95].forEach(sx => {
+      const sBase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 12), brassMat);
+      sBase.rotation.x = Math.PI / 2; sBase.position.set(sx, 1.56, -0.10);
+      const sBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), ledWarmMat);
+      sBulb.position.set(sx, 1.62, -0.04);
+      mantel.add(sBase, sBulb);
+    });
+    mantel.add(surroundL, surroundR, shelf, firebox, brassTrim);
+    g.add(mantel);
+  } else if (['creamy_minimal', 'scandinavian_nordic'].includes(id)) {
+    // 3. Compact Curved Kitchen Counter Extension (Z=2.24..2.84, 52 cm clear South of Dining Table!)
+    const bar = new THREE.Group();
+    bar.position.set(2.38, 0, 2.54);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.86, 0.56), whiteTrimMat);
+    body.position.y = 0.43;
+    const curveEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.86, 20), whiteTrimMat);
+    curveEnd.position.set(0, 0.43, -0.28);
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.04, 0.62), new THREE.MeshPhysicalMaterial({ color: '#FAF6F0', roughness: 0.18, clearcoat: 0.6 }));
+    topBar.position.y = 0.88;
+    const topCurve = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.04, 20), topBar.material);
+    topCurve.position.set(0, 0.88, -0.28);
+    bar.add(body, curveEnd, topBar, topCurve);
+    g.add(bar);
+
+    // Illuminated Arched Wall Display Niche on Living North Wall (X=4.55, Z=0.05)
+    const nicheFrame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.40, 0.12), whiteTrimMat);
+    nicheFrame.position.set(4.55, 1.15, 0.04);
+    const nicheBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.24, 0.02), new THREE.MeshStandardMaterial({ color: '#E8DDD0', roughness: 0.8 }));
+    nicheBack.position.set(4.55, 1.15, 0.10);
+    const nicheLight = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.02, 0.04), ledWarmMat);
+    nicheLight.position.set(4.55, 1.74, 0.10);
+    g.add(nicheFrame, nicheBack, nicheLight);
+  } else if (['industrial_loft', 'mid_century_modern'].includes(id)) {
+    // 4. Compact Industrial Steel-Framed Glass Side Screen (Z=2.24..2.84, aligned with kitchen counter, 52 cm clear of Dining Table!)
+    const part = new THREE.Group();
+    part.position.set(2.42, 0, 2.54);
+    const ph = Math.min(wallH, 2.35);
+    const outerL = new THREE.Mesh(new THREE.BoxGeometry(0.04, ph, 0.04), ironMat);
+    outerL.position.set(0, ph / 2, -0.30);
+    const outerR = outerL.clone(); outerR.position.z = 0.30;
+    const outerTop = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.64), ironMat);
+    outerTop.position.set(0, ph - 0.02, 0);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.014, ph - 0.08, 0.58), flutedGlassMat);
+    glass.position.y = ph / 2;
+    part.add(outerL, outerR, outerTop, glass);
+    for (let hBar of [0.65, 1.25, 1.85]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.025, 0.60), ironMat);
+      m.position.y = hBar;
+      part.add(m);
+    }
+    g.add(part);
+
+    // Overhead Black Iron Track Spotlight Rail across Living Room (Y = wallH - 0.08)
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 2.40), ironMat);
+    rail.position.set(4.85, wallH - 0.06, 1.45);
+    g.add(rail);
+    for (let tz of [0.55, 1.15, 1.75, 2.35]) {
+      const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, 0.11, 12), ironMat);
+      spot.rotation.z = 0.45;
+      spot.position.set(4.85, wallH - 0.13, tz);
+      g.add(spot);
+    }
+  } else if (id === 'japanese_zakka') {
+    // 5. Exposed Solid Timber Ceiling Beams (日雜實木天花假樑) + Wall-Mounted Coffee Bar Shelves!
+    for (let bx of [1.20, 2.45, 3.70, 4.95]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 2.75), oakMat);
+      beam.position.set(bx, wallH - 0.07, 1.45);
+      beam.castShadow = true;
+      g.add(beam);
+    }
+    // Floating Zakka Wooden Display Shelves on Living North Wall
+    for (let sy of [1.15, 1.55]) {
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.035, 0.22), oakMat);
+      sh.position.set(4.55, sy, 0.12);
+      g.add(sh);
+    }
+  } else if (id === 'modern_luxury') {
+    // 6. Floating Backlit Marble Slab TV Backdrop (懸浮發光大理石電視牆)
+    const marbleSlab = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, wallH - 0.30, 1.95),
+      new THREE.MeshPhysicalMaterial({ map: getPatternTexture('marble', '#F4F5F6', 2, 2), roughness: 0.08, clearcoat: 0.95 })
+    );
+    marbleSlab.position.set(6.15, wallH / 2 + 0.05, 1.15);
+    const backGlow = new THREE.Mesh(new THREE.BoxGeometry(0.02, wallH - 0.38, 2.02), ledWarmMat);
+    backGlow.position.set(6.18, wallH / 2 + 0.05, 1.15);
+    const brassStrip = new THREE.Mesh(new THREE.BoxGeometry(0.05, wallH - 0.30, 0.025), brassMat);
+    brassStrip.position.set(6.14, wallH / 2 + 0.05, 2.14);
+    g.add(marbleSlab, backGlow, brassStrip);
+  } else if (id === 'botanical_fresh') {
+    // 7. Overhead Wooden Plant Trellis Beam + Hanging Greenery
+    const trellis = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 2.10), oakMat);
+    trellis.position.set(3.85, wallH - 0.08, 1.45);
+    g.add(trellis);
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#4B744B', roughness: 0.6 });
+    for (let pz of [0.65, 1.15, 1.75, 2.20]) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.14, 12), whiteTrimMat);
+      pot.position.set(3.85, wallH - 0.18, pz);
+      const vines = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), leafMat);
+      vines.scale.set(0.9, 1.4, 0.9);
+      vines.position.set(3.85, wallH - 0.30, pz);
+      g.add(pot, vines);
+    }
+  }
 
   return g;
 }

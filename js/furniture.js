@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildIkeaMaterial, getContactShadowTexture, getPatternTexture, getWoodTexture } from './textures.js?v=5';
+import { buildIkeaMaterial, getContactShadowTexture, getPatternTexture, getWoodTexture } from './textures.js?v=7';
 
 function createRoundedBoxGeometry(w, h, d, radius = 0.03) {
   const r = Math.min(radius, w / 4, h / 4, d / 4);
@@ -41,14 +41,22 @@ function addContactShadow(parent, w, d, x = 0, z = 0) {
   parent.add(plane);
 }
 
+function tagInfo(obj, name, dim, detail) {
+  obj.userData.furnInfo = { name, dim, detail };
+  obj.traverse(child => {
+    if (child.isMesh) child.userData.furnInfo = { name, dim, detail };
+  });
+  return obj;
+}
+
 /**
  * Builds all real-dimension, collision-checked IKEA Taiwan furniture & essential appliances:
- * - Refrigerator (雙門冰箱) + METOD Appliance Tower (電器櫃含電飯鍋、微波爐、快煮壺)
- * - Genuinely distinct 3D silhouettes per style (Sofas, Tables, Dining+Pendant, Beds, Accent Racks)
- * - Dual-Mode System Wardrobes (Sliding vs. Hinged) + Real NT$ pricing
+ * - NO Living Room Coffee Table (opens 136 cm wide family/kids play area!)
+ * - Expanded Whole-Home Storage (Living North Full-Height Storage + Dining Sideboard + TV Wall Overhead Cabinets)
+ * - Every piece tagged with userData.furnInfo for live mouse-hover dimension tooltips!
  */
 export function createApartmentFurniture(styleSpec, matSpec, options) {
-  const { doorMode, syncInteriorMat, stage } = options;
+  const { doorMode, syncInteriorMat, stage, diningLayout = 'island_dining', pcLayout = 'desk_living_island', guestBathMode = 'builder_hidden' } = options;
   const group = new THREE.Group();
   group.name = 'IKEA_Furniture';
   const animatableDoors = [];
@@ -76,6 +84,7 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   });
   masterPax.position.set(3.41, 0, -0.41);
   masterPax.rotation.y = Math.PI;
+  tagInfo(masterPax, `夫妻主臥 PAX 系統衣櫃 (${matSpec.name})`, '寬 150 × 深 58 × 高 232 cm', '含頂層換季行李箱區＋抽屜＋吊衣桿');
   group.add(masterPax);
 
   const girlPax = createSystemWardrobe({
@@ -84,6 +93,7 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   });
   girlPax.position.set(2.155, 0, -3.42);
   girlPax.rotation.y = -Math.PI / 2;
+  tagInfo(girlPax, `5歲女孩房 PAX / SMÅSTAD 衣櫃`, '寬 120 × 深 55 × 高 230 cm', '10年成長可調層板＋頂部儲物區');
   group.add(girlPax);
 
   const boyPax = createSystemWardrobe({
@@ -92,113 +102,232 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   });
   boyPax.position.set(0.96, 0, -1.45);
   boyPax.rotation.y = 0;
+  tagInfo(boyPax, `3歲男孩房 SMÅSTAD / PAX 衣櫃`, '寬 100 × 深 50 × 高 201 cm', '位於房門北側 8 cm，不影響開門');
   group.add(boyPax);
 
+  // Entryway Section 1 (Z: 2.98..3.88): Entryway Drawer Console + Illuminated Fortune/Wealth Display Niche (招財造景平台)
+  const entryFortuneConsole = createEntrywayFortuneConsole(doorMat, carcassMat, handleMat, styleSpec);
+  entryFortuneConsole.position.set(5.125, 0, 3.43);
+  entryFortuneConsole.rotation.y = Math.PI / 2; // Faces East into 96.5 cm Entryway corridor
+  tagInfo(entryFortuneConsole, '玄關抽屜櫃＋發光招財造景平台', '寬 90 × 深 35 × 高 224 cm（平台高 88 cm）', '下層 3 格玄關抽屜（鑰匙／小物）＋中段暖光招財聚寶盆＆發財樹造景＋上層吊櫃');
+  group.add(entryFortuneConsole);
+
+  // Entryway Section 2 (Z: 3.90..4.76): PAX Shallow Shoe & Coat Cabinet
   const entryPax = createSystemWardrobe({
-    width: 1.60, depth: 0.35, height: 2.24,
+    width: 0.86, depth: 0.35, height: 2.24,
     doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
   });
-  entryPax.position.set(5.125, 0, 3.85);
+  entryPax.position.set(5.125, 0, 4.33);
   entryPax.rotation.y = Math.PI / 2;
+  tagInfo(entryPax, `玄關 PAX 淺款鞋衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, '寬 86 × 深 35 × 高 224 cm', '約可放 34～40 雙鞋（含抽屜櫃區上層吊櫃，玄關總計可放 40+ 雙）');
   group.add(entryPax);
 
+  // Living Room Full-Wall BESTÅ TV & Overhead Storage Unit (ㄇ字型頂天收納!)
   const tvWall = createBestaTVWall(doorMat, carcassMat, handleMat);
   tvWall.position.set(5.96, 0, 1.45);
   tvWall.rotation.y = -Math.PI / 2;
+  tagInfo(tvWall, `客廳 BESTÅ ㄇ字型滿牆電視儲物櫃`, '寬 240 × 深 40 × 高 236 cm', '含上方 240 cm 換季吊櫃＋側邊高儲物塔');
   group.add(tvWall);
 
+  // ==================== 1B. LIVING NORTH WALL STORAGE & PARENTS' DUAL-PC WORKSTATION (4 OPTIONS!) ====================
+  if (pcLayout === 'desk_boyroom_study') {
+    // Option 4: Living North Wall stays 100% Full-Height Storage (max storage!) while Boy's Room serves as Dual-PC Study
+    const livingStorage = createSystemWardrobe({
+      width: 1.24, depth: 0.36, height: 2.32,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    livingStorage.position.set(5.05, 0, 0.20);
+    tagInfo(livingStorage, `客廳北牆頂天儲物備品櫃 (PAX / BESTÅ)`, '寬 124 × 深 36 × 高 232 cm', '方案4：桌電移至次臥B書房，客廳保留整座頂天儲物櫃');
+    group.add(livingStorage);
+
+    const diningPantry = createSystemWardrobe({
+      width: 0.80, depth: 0.34, height: 2.24,
+      doorMode: 'hinged', matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    diningPantry.position.set(3.08, 0, 0.19);
+    tagInfo(diningPantry, `餐廳餐邊儲物高櫃 (BESTÅ / BILLY)`, '寬 80 × 深 34 × 高 224 cm', '收納衛生紙、零食乾貨、水杯、醫藥箱與繪本');
+    group.add(diningPantry);
+  } else if (pcLayout === 'desk_dual_wall') {
+    // Option 2: 175 cm Side-by-Side Dual-PC Workstation (Desktop + Laptop) + Full 175 cm Overhead Storage Cabinets!
+    const dualDesk = createParentsWorkstation({
+      width: 1.75, depth: 0.52, hasDesktop: true, hasLaptop: true,
+      doorMat, carcassMat, handleMat, styleSpec
+    });
+    dualDesk.position.set(4.78, 0, 0.27);
+    tagInfo(dualDesk, '方案2：夫妻 175 cm 雙人並排工作桌＋頂天儲物吊櫃', '寬 175 × 深 52 × 高 232 cm（桌面高 75 cm）', '右側 105 cm 放桌電大螢幕＋主機・左側 70 cm 放筆電・上方滿排儲物吊櫃');
+    group.add(dualDesk);
+
+    const slimPantry = createSystemWardrobe({
+      width: 0.60, depth: 0.34, height: 2.24,
+      doorMode: 'hinged', matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    slimPantry.position.set(3.15, 0, 0.19);
+    tagInfo(slimPantry, '餐廳瘦長餐邊儲物櫃', '寬 60 × 深 34 × 高 224 cm', '搭配 175 cm 雙人工作桌仍保留充裕走道與備品儲物');
+    group.add(slimPantry);
+  } else {
+    // Option 1 (Living Desktop + Island Laptop) & Option 3 (Living Desktop + Master Bedroom Laptop)
+    const desktopDesk = createParentsWorkstation({
+      width: 1.24, depth: 0.52, hasDesktop: true, hasLaptop: false,
+      doorMat, carcassMat, handleMat, styleSpec
+    });
+    desktopDesk.position.set(5.05, 0, 0.27);
+    tagInfo(desktopDesk, '客廳北牆桌電固定工作站＋頂天儲物吊櫃', '寬 124 × 深 52 × 高 232 cm（桌面高 75 cm）', '放置 32 吋寬螢幕＋桌下 PC 主機＋人體工學椅・上方保留 124 cm 儲物吊櫃');
+    group.add(desktopDesk);
+
+    const diningPantry = createSystemWardrobe({
+      width: 0.80, depth: 0.34, height: 2.24,
+      doorMode: 'hinged', matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    diningPantry.position.set(3.08, 0, 0.19);
+    tagInfo(diningPantry, `餐廳餐邊儲物高櫃 (BESTÅ / BILLY)`, '寬 80 × 深 34 × 高 224 cm', '收納衛生紙、零食乾貨、水杯、醫藥箱與繪本');
+    group.add(diningPantry);
+
+    // In Option 1, show an open Silver Laptop right on the Dining/Island table!
+    if (pcLayout === 'desk_living_island') {
+      const islandLaptop = create3DLaptop();
+      islandLaptop.position.set(2.42, diningLayout === 'bar_island' ? 0.92 : 0.765, 1.28);
+      islandLaptop.rotation.y = Math.PI / 2;
+      tagInfo(islandLaptop, '方案1：中島餐桌彈性筆電工作位', '筆電區 60 × 45 cm（搭檯面隱藏插座）', '隨開即用・兼顧看顧客廳玩耍的兩位小孩');
+      group.add(islandLaptop);
+    }
+  }
+
   // ==================== 2. ESSENTIAL KITCHEN APPLIANCES (冰箱 + 電器櫃 + 電飯鍋 + 微波爐) ====================
-  // Placed cleanly along Boy's Room South Wall (X: 0.14..1.55, Z: 0.40..1.04)
-  // -> 100% clear of Balcony sliding door (X=0) & 118 cm golden aisle to stove/sink (Z=2.24)!
   const applianceTower = createApplianceTower(doorMat, carcassMat, handleMat);
   applianceTower.position.set(0.50, 0, 0.65);
+  tagInfo(applianceTower, 'METOD 廚房電器收納櫃（含抽盤）', '寬 68 × 深 48 × 高 195 cm', '含電子鍋／電飯鍋、快煮壺、微波爐與上下儲物櫃');
   group.add(applianceTower);
 
   const fridge = createRefrigerator(styleSpec);
   fridge.position.set(1.22, 0, 0.72);
+  tagInfo(fridge, '雙門變頻大冰箱', '寬 68 × 深 64 × 高 182 cm', '與對面流理台保留 120 cm 黃金下廚走道');
   group.add(fridge);
 
-  // ==================== 3. LIVING ROOM (STYLE-DISTINCT SOFA, COFFEE TABLE, RUG, DECOR) ====================
+  // ==================== 3. LIVING ROOM (NO COFFEE TABLE -> 136 CM WIDE OPEN PLAY & FAMILY ZONE!) ====================
+  // When keeping Builder's Original Guest Bath Door (Z=2.96) with Hidden Door layout:
+  // Sofa uses compact 188 cm width shifted North to Z=1.24 -> leaves a generous 76 cm clear entry aisle to Guest Bath!
   const sofa = createStyledSofa(styleSpec);
-  sofa.position.set(3.85, 0, 1.50);
-  sofa.rotation.y = Math.PI / 2; // Faces East TV Wall (back at X=3.40)
+  if (guestBathMode === 'builder_hidden') {
+    sofa.scale.set(0.89, 1, 1); // 188 cm compact 3-seat sofa
+    sofa.position.set(3.95, 0, 1.24);
+    sofa.rotation.y = Math.PI / 2;
+    tagInfo(sofa, `${styleSpec.sofaSeries}（188cm 精巧版）`, '寬 188 × 深 90 × 高 83 cm', '配合建商原客衛門位，南側完整保留 76 cm 寬敞客衛進出動線');
+  } else {
+    sofa.position.set(3.95, 0, 1.54);
+    sofa.rotation.y = Math.PI / 2;
+    tagInfo(sofa, styleSpec.sofaSeries, '寬 210 × 深 90 × 高 83 cm', '前方不放茶几，保留 136 cm 寬敞親子活動地毯區（距客衛門 37 cm）');
+  }
   group.add(sofa);
 
-  const coffeeTable = createStyledCoffeeTable(styleSpec);
-  coffeeTable.position.set(4.88, 0, 1.50);
-  group.add(coffeeTable);
-
+  // Open Family Play Rug (no coffee table!)
   const rugMat = new THREE.MeshStandardMaterial({
     map: getPatternTexture('rug', styleSpec.rugColor, 1, 1),
     roughness: 0.94
   });
-  const rug = new THREE.Mesh(createRoundedBoxGeometry(2.25, 0.016, 2.24, 0.006), rugMat);
-  rug.position.set(4.65, 0.009, 1.50);
+  const rug = new THREE.Mesh(createRoundedBoxGeometry(2.15, 0.016, 2.24, 0.006), rugMat);
+  rug.position.set(4.72, 0.009, 1.52);
   rug.receiveShadow = true;
+  tagInfo(rug, '客廳編織地毯（無茶几親子活動區）', '寬 215 × 深 224 cm', '過道淨寬達 136 cm，方便兩個小孩安心遊戲');
   group.add(rug);
 
   const lamp = createFloorLamp(styleSpec);
-  lamp.position.set(3.85, 0, 0.25);
+  lamp.position.set(guestBathMode === 'builder_hidden' ? 3.95 : 3.95, 0, guestBathMode === 'builder_hidden' ? 0.16 : 0.25);
+  tagInfo(lamp, '造型暖光立燈', '直徑 32 × 高 166 cm', '沙發旁閱讀與夜間氣氛照明');
   group.add(lamp);
 
   const plant1 = createPottedPlant(1.18);
   plant1.position.set(5.76, 0, 0.24);
+  tagInfo(plant1, '室內觀葉植栽', '直徑 35 × 高 115 cm', '柔化電視牆角落線條');
   group.add(plant1);
 
-  // Style-Specific Extra Accent Piece (IVAR pine rack / Gold Arch Mirror / FJÄLLBO iron rack / Plant stand)
-  const extraPiece = createStyleAccentPiece(styleSpec);
-  if (extraPiece) {
-    extraPiece.position.set(2.92, 0, 0.22);
-    group.add(extraPiece);
+  // ==================== 4. DINING / KITCHEN ISLAND LAYOUT (4 DISTINCT SPATIAL DESIGNS!) ====================
+  if (diningLayout === 'island_dining') {
+    const combo = createIslandDiningCombo(styleSpec, doorMat, carcassMat, handleMat);
+    tagInfo(combo, 'L型儲物中島結合降板餐桌（不要獨立餐桌）', '中島 72×96×90 cm＋降板餐桌 72×126×74 cm', '無縫銜接廚具轉角・下方雙面大抽屜收納＋四人舒適圍坐');
+    group.add(combo);
+  } else if (diningLayout === 'bar_island') {
+    const barIsland = createHighBarIsland(styleSpec, doorMat, carcassMat, handleMat);
+    tagInfo(barIsland, '高吧檯滿櫃儲物中島（無傳統餐桌）', '寬 68 × 長 188 × 高 92 cm（附 4 張高腳吧檯椅）', '整排中島下櫃儲物空間最大化・客餐廳視覺瞬間放大');
+    group.add(barIsland);
+  } else if (diningLayout === 'study_island') {
+    const studyIsland = createFamilyStudyIsland(styleSpec, doorMat, carcassMat);
+    tagInfo(studyIsland, '親子共讀書架中島大長桌', '中島書架 74×65×90 cm＋共讀餐桌 74×130×74 cm', '側面嵌入開放童書繪本架・晚餐用餐／課後親子共讀兩用');
+    group.add(studyIsland);
+  } else {
+    const dining = createStyledDiningSet(styleSpec);
+    dining.position.set(2.35, 0, 1.12);
+    tagInfo(dining, `${styleSpec.diningSeries}（標準獨立四人餐桌）`, '寬 74 × 長 120 × 高 74 cm', '東側距沙發背 75 cm（充裕拉椅空間）');
+    group.add(dining);
   }
 
-  // ==================== 4. DINING AREA (STYLE-DISTINCT TABLE, CHAIRS/BENCH, PENDANT) ====================
-  // Centered cleanly at X=2.40, Z=1.35 between Fridge (X=1.56) and Sofa Back (X=3.40)
-  const dining = createStyledDiningSet(styleSpec);
-  dining.position.set(2.40, 0, 1.35);
-  group.add(dining);
-
-  // ==================== 5. MASTER BEDROOM (STYLE-DISTINCT HEADBOARD) ====================
+  // ==================== 5. MASTER BEDROOM ====================
   const masterBed = createStyledBed(1.56, 2.04, styleSpec.bedColor, styleSpec.beddingColor, styleSpec.accentWallColor, true, styleSpec.bedShape || 'japanese_platform', styleSpec.metalColor);
   masterBed.position.set(4.00, 0, -2.76);
+  tagInfo(masterBed, `${styleSpec.bedSeries}（含床底大抽屜）`, '寬 156 × 長 204 cm（標準雙人）', '床尾距 PAX 衣櫃 104 cm；附床底換季收納抽屜');
   group.add(masterBed);
 
-  const nightstand = createNightstandWithLamp(styleSpec);
-  nightstand.position.set(2.84, 0, -3.54);
-  group.add(nightstand);
+  if (pcLayout === 'desk_master_laptop') {
+    // Option 3: Upgrade Master Bedroom West bedside into a 58x45 cm Quiet Laptop / Vanity Desk!
+    const masterLaptopDesk = createMasterLaptopDesk(styleSpec);
+    masterLaptopDesk.position.set(2.89, 0, -3.50);
+    tagInfo(masterLaptopDesk, '方案3：主臥安靜筆電／梳妝工作桌', '寬 58 × 深 45 × 高 74 cm（附筆電＋收納凳）', '孩子睡著後可關起主臥門安靜視訊開會或使用筆電');
+    group.add(masterLaptopDesk);
+  } else {
+    const nightstand = createNightstandWithLamp(styleSpec);
+    nightstand.position.set(2.84, 0, -3.54);
+    tagInfo(nightstand, '主臥床頭櫃＋暖光檯燈', '寬 40 × 深 38 × 高 46 cm', '雙抽屜床邊收納');
+    group.add(nightstand);
+  }
 
-  // ==================== 6. 5yo GIRL'S ROOM & 3yo BOY'S ROOM (10-YEAR GROWTH) ====================
+  // ==================== 6. 5yo GIRL'S ROOM & 3yo BOY'S ROOM ====================
   const girlBedColor = stage === 'now' ? '#F7F3EE' : styleSpec.bedColor;
   const girlBedding = stage === 'now' ? '#F2D5DC' : '#D9DCE4';
   const girlThrow = stage === 'now' ? '#E4A8B8' : styleSpec.accentWallColor;
   const girlBed = createStyledBed(0.96, 2.00, girlBedColor, girlBedding, girlThrow, false, 'zakka_spindle', styleSpec.metalColor);
   girlBed.position.set(0.32, 0, -2.36);
   girlBed.rotation.y = Math.PI / 2;
+  tagInfo(girlBed, '5歲女孩房 SLÄKT 單人收納子母床', '寬 96 × 長 200 cm', '附床下大抽屜＋活動子床；距房門 30 cm 零碰撞');
   group.add(girlBed);
 
   const girlDesk = createMickeDesk(1.05, 0.50, stage === 'now' ? '#F6F5F1' : styleSpec.diningColor, stage === 'future');
   girlDesk.position.set(0.78, 0, -3.76);
+  tagInfo(girlDesk, '5歲女孩房 MICKE 105 成長書桌＋椅', '寬 105 × 深 50 × 高 75 cm', '北窗自然採光・距床邊 67 cm 充裕椅距');
   group.add(girlDesk);
 
-  const boyBedColor = stage === 'now' ? '#F4F5F7' : styleSpec.bedColor;
-  const boyBedding = stage === 'now' ? '#C7DDF0' : '#7E90A3';
-  const boyThrow = stage === 'now' ? '#7AA7D1' : styleSpec.accentWallColor;
-  const boyBed = createStyledBed(0.96, 1.96, boyBedColor, boyBedding, boyThrow, false, 'japanese_platform', styleSpec.metalColor);
-  boyBed.position.set(-0.23, 0, -0.72);
-  group.add(boyBed);
+  if (pcLayout === 'desk_boyroom_study') {
+    // Option 4: Boy's Room (before age 6) doubles as a Quiet Enclosed Dual-PC Study (Desktop + Laptop along West wall!)
+    const studyDesk = createParentsWorkstation({
+      width: 1.78, depth: 0.52, hasDesktop: true, hasLaptop: true,
+      doorMat, carcassMat, handleMat, styleSpec, withOverhead: false
+    });
+    studyDesk.position.set(-0.46, 0, -0.72);
+    studyDesk.rotation.y = Math.PI / 2; // Along West wall facing East -> 71 cm clear of Boy's Room 90° door swing!
+    tagInfo(studyDesk, '方案4：次臥B 獨立雙人書房（1桌電＋1筆電）', '寬 178 × 深 52 × 高 75 cm（男孩6歲前適用）', '關門安靜辦公與視訊會議・房門 90° 全開零碰撞');
+    group.add(studyDesk);
+  } else {
+    const boyBedColor = stage === 'now' ? '#F4F5F7' : styleSpec.bedColor;
+    const boyBedding = stage === 'now' ? '#C7DDF0' : '#7E90A3';
+    const boyThrow = stage === 'now' ? '#7AA7D1' : styleSpec.accentWallColor;
+    const boyBed = createStyledBed(0.96, 1.96, boyBedColor, boyBedding, boyThrow, false, 'japanese_platform', styleSpec.metalColor);
+    boyBed.position.set(-0.23, 0, -0.72);
+    tagInfo(boyBed, '3歲男孩房 SLÄKT 單人收納子母床', '寬 96 × 長 196 cm', '附床下大抽屜；距房門 90° 開門弧線 52 cm');
+    group.add(boyBed);
 
-  const boyDesk = createMickeDesk(0.73, 0.48, stage === 'now' ? '#F4F4F2' : '#3C4047', stage === 'future');
-  boyDesk.position.set(1.08, 0, 0.02);
-  boyDesk.rotation.y = Math.PI;
-  group.add(boyDesk);
+    const boyDesk = createMickeDesk(0.73, 0.48, stage === 'now' ? '#F4F4F2' : '#3C4047', stage === 'future', true);
+    boyDesk.position.set(0.65, 0, 0.02);
+    boyDesk.rotation.y = Math.PI;
+    tagInfo(boyDesk, '3歲男孩房 MICKE 73 精巧書桌＋椅', '寬 73 × 深 48 × 高 75 cm', '完全避開房門 90° 迴旋區（零碰撞）');
+    group.add(boyDesk);
+  }
 
   // ==================== 7. ENTRYWAY BENCH & BALCONY ====================
   const bench = new THREE.Mesh(
-    createRoundedBoxGeometry(0.32, 0.42, 0.72, 0.025),
+    createRoundedBoxGeometry(0.32, 0.42, 0.34, 0.025),
     new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 1), roughness: 0.42 })
   );
-  bench.position.set(6.04, 0.21, 3.75);
+  bench.position.set(5.12, 0.21, 4.94);
   bench.castShadow = true;
+  tagInfo(bench, '玄關穿鞋椅（可兼收納凳）', '寬 32 × 深 34 × 高 42 cm', '緊貼鞋櫃南側，避開大門 95 cm 迴旋弧線，保留 96.5 cm 走道');
   group.add(bench);
 
   const washer = new THREE.Mesh(
@@ -206,6 +335,7 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     new THREE.MeshPhysicalMaterial({ color: '#F3F4F6', roughness: 0.22, clearcoat: 0.4 })
   );
   washer.position.set(-1.35, 0.425, 2.48);
+  tagInfo(washer, '陽台滾筒洗脫烘衣機', '寬 62 × 深 62 × 高 85 cm', '前方保留 104 cm 晾衣與出入空間');
   const washerDoor = new THREE.Mesh(
     new THREE.CylinderGeometry(0.20, 0.20, 0.04, 24),
     new THREE.MeshPhysicalMaterial({ color: '#1F2329', roughness: 0.12, clearcoat: 0.9 })
@@ -232,25 +362,252 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   const bestaPrice = (matSpec.texture === 'gloss' || matSpec.texture === 'mirror' || matSpec.series === 'HEDEVIKEN') ? 19800 : 15800;
 
   const furnitureList = [
-    { room: '客廳', category: 'furniture', name: styleSpec.sofaSeries, dim: '依風格專屬造型（實木框 / L型貴妃 / 拉扣 / 鐵腳）', price: styleSpec.sofaPrice || 22990 },
-    { room: '客廳', category: 'cabinet',   name: `BESTÅ 電視收納櫃 (${matSpec.name})`, dim: '寬 240 × 深 40 × 高 192 cm', price: bestaPrice },
-    { room: '客廳', category: 'furniture', name: '風格茶几＋織紋地毯＋立燈＋裝飾件', dim: '雙圓子母桌 / 橢圓木桌 / 大理石金框 / 鐵網層架', price: 9490 },
-    { room: '餐廳', category: 'furniture', name: styleSpec.diningSeries, dim: '圓餐桌 / 日式長凳組 / 歐式吊燈組 / 工業桌', price: styleSpec.diningPrice || 4999 },
-    { room: '餐廳', category: 'furniture', name: '風格餐椅組＋造型主吊燈', dim: '四人座餐椅／長凳＋專屬吊燈', price: 9800 },
+    { room: '客廳', category: 'furniture', name: styleSpec.sofaSeries, dim: '寬 210 × 深 90 × 高 83 cm（無茶几・保留 136 cm 親子活動區）', price: styleSpec.sofaPrice || 22990 },
+    { room: '客廳', category: 'cabinet',   name: `BESTÅ ㄇ字型滿牆電視儲物櫃 (${matSpec.name})`, dim: '寬 240 × 深 40 × 高 236 cm（含頂排 240 cm 換季吊櫃）', price: bestaPrice + 5200 },
+    { room: '夫妻工作區', category: 'furniture', name: pcLayout === 'desk_living_island' ? '客廳北牆 124cm 桌電工作站＋頂天吊櫃（筆電置於中島）' : pcLayout === 'desk_dual_wall' ? '客廳北牆 175cm 雙人並排工作桌＋滿排頂天吊櫃' : pcLayout === 'desk_master_laptop' ? '客廳 124cm 桌電工作站＋主臥 58cm 筆電／梳妝桌' : '次臥B 178cm 獨立雙人書房（桌電＋筆電）＋客廳滿儲物櫃', dim: '含桌電主機位、大螢幕、人體工學椅與上方儲物吊櫃', price: pcLayout === 'desk_dual_wall' ? 16800 : 12900 },
+    { room: '餐廳儲物', category: 'cabinet', name: 'BESTÅ / BILLY 餐邊儲物高櫃', dim: '寬 80 × 深 34 × 高 224 cm（衛生紙／乾貨／繪本）', price: 9800 },
+    { room: '客廳', category: 'furniture', name: '織紋大地毯＋立燈＋植栽軟裝組（已移除茶几）', dim: '地毯 215×224 cm', price: 5990 },
+    { room: '餐廚中島', category: 'cabinet', name: diningLayout === 'island_dining' ? 'L型儲物中島結合降板餐桌一體組' : diningLayout === 'bar_island' ? '滿櫃式高吧檯儲物中島＋4張高腳椅' : diningLayout === 'study_island' ? '親子共讀繪本架中島＋大長桌' : `${styleSpec.diningSeries}＋風格餐椅組`, dim: diningLayout === 'standard_table' ? '獨立餐桌 74×120 cm＋4張餐椅' : '中島與餐桌一體設計・含雙面大抽屜／下櫃儲物與四人座椅', price: diningLayout === 'standard_table' ? (styleSpec.diningPrice || 4999) + 9800 : 28800 },
     { room: '廚房電器區', category: 'cabinet',   name: 'METOD 電器收納櫃（含抽盤）', dim: '寬 68 × 深 48 × 高 195 cm・擺放電飯鍋/微波爐/快煮壺', price: 12800 },
-    { room: '廚房電器區', category: 'furniture', name: '雙門變頻大冰箱＋電飯鍋＋微波爐', dim: '冰箱 68×64×182 cm（走道保留 118 cm 寬）', price: 33400 },
-    { room: '玄關', category: 'cabinet',   name: `PAX 淺款玄關鞋衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, dim: '寬 160 × 深 35 × 高 224 cm (避開大門迴旋)', price: entryPaxPrice },
-    { room: '夫妻主臥', category: 'furniture', name: styleSpec.bedSeries, dim: '雙人標準 150 × 200 cm（專屬風格床頭板）', price: styleSpec.bedPrice || 9990 },
+    { room: '廚房電器區', category: 'furniture', name: '雙門變頻大冰箱＋電飯鍋＋微波爐', dim: '冰箱 68×64×182 cm（廚房走道 120 cm）', price: 33400 },
+    { room: '玄關', category: 'cabinet',   name: '玄關 3 抽屜櫃＋發光招財造景端景櫃', dim: '寬 90 × 深 35 × 高 224 cm（含聚寶盆／開運發財樹展示檯）', price: 11800 },
+    { room: '玄關', category: 'cabinet',   name: `PAX 淺款玄關鞋衣櫃（約 34～40 雙鞋）`, dim: '寬 86 × 深 35 × 高 224 cm（玄關主走道維持 96.5 cm）', price: Math.round(entryPaxPrice * 0.62 / 10) * 10 },
+    { room: '夫妻主臥', category: 'furniture', name: `${styleSpec.bedSeries}（含床底大抽屜）`, dim: '雙人標準 156 × 204 cm（床尾走道 104 cm）', price: (styleSpec.bedPrice || 9990) + 3200 },
     { room: '夫妻主臥', category: 'cabinet',   name: `PAX 系統衣櫃 #${matSpec.id} ${matSpec.name}`, dim: `寬 150 × 深 58 × 高 232 cm (${doorMode === 'sliding' ? '有拉門版' : '推開門版'})`, price: masterPaxPrice },
     { room: '5歲女孩房', category: 'furniture', name: 'SLÄKT 單人床框附收納子床 (90×200)', dim: '靠西牆橫擺・房門 90° 全開不碰撞', price: 8999 },
     { room: '5歲女孩房', category: 'furniture', name: stage === 'now' ? 'MICKE 成長書桌 105×50＋兒童椅' : 'MICKE 青少年書桌 105×50＋電腦椅', dim: '靠北窗採光・書桌 NT$ 4,499＋座椅', price: 6489 },
     { room: '5歲女孩房', category: 'cabinet',   name: `PAX / SMÅSTAD 衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, dim: '寬 120 × 深 55 × 高 230 cm', price: girlPaxPrice },
     { room: '3歲男孩房', category: 'furniture', name: 'SLÄKT 單人床框附收納子床 (90×196)', dim: '靠西牆直擺・留 52 cm 房門開門緩衝', price: 8999 },
-    { room: '3歲男孩房', category: 'furniture', name: stage === 'now' ? 'MICKE 精巧書桌 73×50＋兒童椅' : 'MICKE 精巧書桌 73×50＋電競椅', dim: '東南角獨立區・書桌 NT$ 2,499＋座椅', price: 4489 },
+    { room: '3歲男孩房', category: 'furniture', name: stage === 'now' ? 'MICKE 精巧書桌 73×50＋兒童椅' : 'MICKE 精巧書桌 73×50＋電競椅', dim: '南牆偏西獨立區・完全避開房門弧線', price: 4489 },
     { room: '3歲男孩房', category: 'cabinet',   name: `SMÅSTAD / PAX 衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, dim: '寬 100 × 深 50 × 高 201 cm', price: boyPaxPrice }
   ];
 
   return { group, animatableDoors, furnitureList };
+}
+
+/**
+ * 3D Silver Laptop (筆電模型)
+ */
+function create3DLaptop() {
+  const g = new THREE.Group();
+  const alumMat = new THREE.MeshStandardMaterial({ color: '#D2D7DD', metalness: 0.75, roughness: 0.25 });
+  const screenMat = new THREE.MeshPhysicalMaterial({ color: '#1B2534', emissive: '#223855', emissiveIntensity: 0.45, roughness: 0.08, clearcoat: 0.9 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.22), alumMat);
+  base.position.y = 0.006;
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.21, 0.008), alumMat);
+  lid.position.set(0, 0.11, -0.11);
+  lid.rotation.x = -0.22;
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.295, 0.185, 0.004), screenMat);
+  screen.position.set(0, 0.11, -0.104);
+  screen.rotation.x = -0.22;
+  g.add(base, lid, screen);
+  return g;
+}
+
+/**
+ * Parents' Workstation Builder (Desktop PC Tower + 32" Monitor + Optional Laptop + Ergonomic Chair + Overhead Storage!)
+ */
+function createParentsWorkstation({ width, depth, hasDesktop, hasLaptop, doorMat, carcassMat, handleMat, styleSpec, withOverhead = true }) {
+  const g = new THREE.Group();
+  const deskMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 1), roughness: 0.38 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#1E2228', roughness: 0.28, metalness: 0.65 });
+  const screenMat = new THREE.MeshPhysicalMaterial({ color: '#16202E', emissive: '#1D324D', emissiveIntensity: 0.45, roughness: 0.06, clearcoat: 1.0 });
+  const ledWarmMat = new THREE.MeshStandardMaterial({ color: '#FFF4DC', emissive: '#FFDA98', emissiveIntensity: 1.6 });
+
+  // Desk top & sleek side legs/drawer pedestal (Y = 0.74m)
+  const top = new THREE.Mesh(createRoundedBoxGeometry(width, 0.038, depth, 0.01), deskMat);
+  top.position.y = 0.74;
+  top.castShadow = true; top.receiveShadow = true;
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.73, depth - 0.04), darkMat);
+  legL.position.set(-width / 2 + 0.02, 0.365, 0);
+  const legR = legL.clone(); legR.position.x = width / 2 - 0.02;
+  g.add(top, legL, legR);
+
+  // Overhead Wall-Mounted Storage Cabinets (Y = 1.48..2.32m) so ZERO storage is lost!
+  if (withOverhead) {
+    const ohH = 0.80;
+    const ohD = 0.34;
+    const ohBody = new THREE.Mesh(new THREE.BoxGeometry(width, ohH, ohD), carcassMat);
+    ohBody.position.set(0, 1.92, -depth / 2 + ohD / 2);
+    ohBody.castShadow = true;
+    g.add(ohBody);
+    const numDoors = width > 1.5 ? 3 : 2;
+    const dw = (width - 0.02) / numDoors;
+    for (let i = 0; i < numDoors; i++) {
+      const dMesh = new THREE.Mesh(createRoundedBoxGeometry(dw - 0.008, ohH - 0.02, 0.02, 0.004), doorMat);
+      dMesh.position.set(-width / 2 + 0.01 + (i + 0.5) * dw, 1.92, -depth / 2 + ohD + 0.01);
+      g.add(dMesh);
+    }
+    // Under-cabinet warm task LED bar
+    const taskLed = new THREE.Mesh(new THREE.BoxGeometry(width - 0.12, 0.015, 0.025), ledWarmMat);
+    taskLed.position.set(0, 1.51, -depth / 2 + ohD - 0.04);
+    g.add(taskLed);
+  }
+
+  // Desktop PC Setup (Ultrawide 32" Monitor + Keyboard + Under-desk PC Tower + Ergonomic Chair)
+  if (hasDesktop) {
+    const dx = hasLaptop ? width * 0.22 : 0;
+    const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.36, 0.024), darkMat);
+    monitor.position.set(dx, 1.02, -0.14);
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.69, 0.33, 0.008), screenMat);
+    screen.position.set(dx, 1.02, -0.125);
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.05), darkMat);
+    stand.position.set(dx, 0.82, -0.14);
+    const kbd = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.014, 0.13), darkMat);
+    kbd.position.set(dx, 0.765, 0.06);
+    // PC Tower Case tucked cleanly under the right side of the desk!
+    const tower = new THREE.Mesh(createRoundedBoxGeometry(0.21, 0.44, 0.42, 0.01), darkMat);
+    tower.position.set(width / 2 - 0.16, 0.22, -0.02);
+    const towerGlow = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.32, 0.015), new THREE.MeshStandardMaterial({ color: '#69c28a', emissive: '#69c28a', emissiveIntensity: 1.4 }));
+    towerGlow.position.set(width / 2 - 0.16, 0.22, 0.195);
+    g.add(monitor, screen, stand, kbd, tower, towerGlow);
+
+    g.add(buildErgoChair(dx, 0.36, '#3C424B'));
+  }
+
+  // Side-by-side Laptop Setup + Second Ergonomic Chair
+  if (hasLaptop) {
+    const lx = -width * 0.26;
+    const laptop = create3DLaptop();
+    laptop.position.set(lx, 0.76, -0.02);
+    g.add(laptop);
+    g.add(buildErgoChair(lx, 0.36, '#5A616B'));
+  }
+
+  return g;
+}
+
+function buildErgoChair(x, z, colorHex) {
+  const c = new THREE.Group();
+  c.position.set(x, 0, z);
+  const fabric = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.82 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#26292E', metalness: 0.7, roughness: 0.35 });
+  const seat = new THREE.Mesh(createRoundedBoxGeometry(0.44, 0.06, 0.42, 0.02), fabric);
+  seat.position.y = 0.46;
+  const back = new THREE.Mesh(createRoundedBoxGeometry(0.42, 0.48, 0.05, 0.02), fabric);
+  back.position.set(0, 0.74, 0.19);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 10), metal);
+  stem.position.y = 0.22;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.04, 5), metal);
+  base.position.y = 0.03;
+  c.add(seat, back, stem, base);
+  return c;
+}
+
+/**
+ * Option 3: Master Bedroom Quiet 58x45 cm Laptop / Vanity Desk
+ */
+function createMasterLaptopDesk(styleSpec) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.bedColor, 'wood_light', 1, 1), roughness: 0.42 });
+  const top = new THREE.Mesh(createRoundedBoxGeometry(0.58, 0.035, 0.45, 0.01), mat);
+  top.position.y = 0.74;
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.73, 0.42), mat);
+  legL.position.set(-0.27, 0.365, 0);
+  const legR = legL.clone(); legR.position.x = 0.27;
+  const laptop = create3DLaptop();
+  laptop.position.set(0, 0.76, -0.02);
+  const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.44, 18), new THREE.MeshStandardMaterial({ color: styleSpec.sofaColor, roughness: 0.85 }));
+  stool.position.set(0, 0.22, 0.26);
+  g.add(top, legL, legR, laptop, stool);
+  return g;
+}
+
+/**
+ * Entryway Drawer Console + Illuminated Feng Shui Fortune/Wealth Display Niche (玄關抽屜櫃＋招財造景平台)
+ * - Bottom (0..88 cm): 3 spacious drawers for keys, masks, cards, parcels & daily essentials
+ * - Middle (88..162 cm): Backlit marble/oak niche holding Golden Wealth Bowl (招財聚寶盆),
+ *   Crystal Citrine Cluster & Fortune Money Tree Bonsai (開運發財樹)
+ * - Top (162..224 cm): Overhead closed storage cabinet
+ */
+function createEntrywayFortuneConsole(doorMat, carcassMat, handleMat, styleSpec) {
+  const g = new THREE.Group();
+  const w = 0.90, d = 0.35, h = 2.24;
+  addContactShadow(g, w + 0.08, d + 0.08);
+
+  const goldMat = new THREE.MeshPhysicalMaterial({ color: '#E2B456', metalness: 0.88, roughness: 0.18, clearcoat: 0.8 });
+  const jadeMat = new THREE.MeshPhysicalMaterial({ color: '#4B8B63', roughness: 0.25, clearcoat: 0.7 });
+  const stoneCounterMat = new THREE.MeshPhysicalMaterial({
+    map: getPatternTexture('marble', '#F8F6F1', 1, 1),
+    roughness: 0.12,
+    clearcoat: 0.85
+  });
+  const ledWarmMat = new THREE.MeshStandardMaterial({
+    color: '#FFF5E0',
+    emissive: '#FFDA98',
+    emissiveIntensity: 2.0
+  });
+
+  // Side panels & back panel
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), carcassMat);
+  back.position.set(0, h / 2, -d / 2 + 0.01);
+  const left = new THREE.Mesh(new THREE.BoxGeometry(0.022, h, d), carcassMat);
+  left.position.set(-w / 2 + 0.011, h / 2, 0);
+  const right = left.clone(); right.position.x = w / 2 - 0.011;
+  g.add(back, left, right);
+
+  // Lower Drawer Unit (0 -> 88 cm) with 3 visible drawer fronts + handles!
+  const lowerBox = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 0.86, d - 0.02), carcassMat);
+  lowerBox.position.set(0, 0.43, 0);
+  lowerBox.castShadow = true;
+  g.add(lowerBox);
+
+  for (let i = 0; i < 3; i++) {
+    const dy = 0.17 + i * 0.265;
+    const drwFront = new THREE.Mesh(createRoundedBoxGeometry(w - 0.03, 0.245, 0.022, 0.004), doorMat);
+    drwFront.position.set(0, dy, d / 2);
+    const drwHandle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.014, 0.026), handleMat);
+    drwHandle.position.set(0, dy + 0.05, d / 2 + 0.02);
+    g.add(drwFront, drwHandle);
+  }
+
+  // Marble Display Countertop (Y = 0.88 m) + Warm LED Backlight Strip at top of niche (Y = 1.60 m)
+  const counter = new THREE.Mesh(createRoundedBoxGeometry(w - 0.02, 0.032, d + 0.01, 0.006), stoneCounterMat);
+  counter.position.set(0, 0.88, 0.005);
+  const ledBar = new THREE.Mesh(new THREE.BoxGeometry(w - 0.08, 0.016, 0.025), ledWarmMat);
+  ledBar.position.set(0, 1.60, -0.02);
+  g.add(counter, ledBar);
+
+  // === 3D FENG SHUI FORTUNE / WEALTH ORNAMENT DISPLAY (招財造景) ===
+  // 1. Golden Wealth Bowl / Ingot Basin (招財聚寶盆＋金元寶) on right-center
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.055, 0.075, 20), goldMat);
+  bowl.position.set(0.18, 0.935, 0.02);
+  const crystal1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), goldMat);
+  crystal1.position.set(0.18, 0.99, 0.02);
+  const crystal2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.030, 0), goldMat);
+  crystal2.position.set(0.14, 0.98, 0.04);
+  const crystal3 = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), goldMat);
+  crystal3.position.set(0.22, 0.98, 0.00);
+  g.add(bowl, crystal1, crystal2, crystal3);
+
+  // 2. Miniature Fortune Money Tree Bonsai (開運招財發財樹盆景) on left-center
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.095, 16), new THREE.MeshPhysicalMaterial({ color: '#EAE5DC', roughness: 0.25, clearcoat: 0.6 }));
+  pot.position.set(-0.20, 0.945, 0.01);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.024, 0.19, 10), new THREE.MeshStandardMaterial({ color: '#6B4C35', roughness: 0.85 }));
+  trunk.position.set(-0.20, 1.07, 0.01);
+  g.add(pot, trunk);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), jadeMat);
+    canopy.scale.set(1.15, 0.65, 1.0);
+    canopy.position.set(-0.20 + Math.cos(a) * 0.055, 1.18 + (i % 2) * 0.045, 0.01 + Math.sin(a) * 0.045);
+    g.add(canopy);
+  }
+
+  // 3. Decorative Minimalist Ceramic Key Tray (進門鑰匙托盤) in center
+  const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.016, 18), new THREE.MeshStandardMaterial({ color: '#33363C', roughness: 0.4 }));
+  tray.position.set(-0.01, 0.905, 0.06);
+  g.add(tray);
+
+  // Upper Closed Storage Cabinet (162 -> 224 cm)
+  const upperBox = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 0.62, d - 0.02), carcassMat);
+  upperBox.position.set(0, 1.93, 0);
+  const uDoorL = new THREE.Mesh(createRoundedBoxGeometry((w - 0.04) / 2 - 0.004, 0.60, 0.022, 0.004), doorMat);
+  uDoorL.position.set(-(w - 0.04) / 4, 1.93, d / 2);
+  const uDoorR = uDoorL.clone(); uDoorR.position.x = (w - 0.04) / 4;
+  g.add(upperBox, uDoorL, uDoorR);
+
+  return g;
 }
 
 /**
@@ -500,11 +857,11 @@ function createStyledSofa(styleSpec) {
       sc.castShadow = true;
       g.add(sc);
     }
-    // Protruding Chaise Lounge Extension on Left (North side of living room!)
-    const chaiseBase = new THREE.Mesh(createRoundedBoxGeometry(0.76, 0.24, 0.72, 0.05), fabricMat);
-    chaiseBase.position.set(-0.62, 0.22, 0.74);
-    const chaiseCushion = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.17, 0.72, 0.055), fabricMat);
-    chaiseCushion.position.set(-0.62, 0.40, 0.74);
+    // Protruding Chaise Lounge Extension (compact 0.52m projection so zero collision with coffee table!)
+    const chaiseBase = new THREE.Mesh(createRoundedBoxGeometry(0.72, 0.24, 0.52, 0.05), fabricMat);
+    chaiseBase.position.set(-0.62, 0.22, 0.64);
+    const chaiseCushion = new THREE.Mesh(createRoundedBoxGeometry(0.70, 0.17, 0.52, 0.055), fabricMat);
+    chaiseCushion.position.set(-0.62, 0.40, 0.64);
     chaiseCushion.castShadow = true;
     g.add(chaiseBase, chaiseCushion);
   } else {
@@ -636,6 +993,161 @@ function createStyledCoffeeTable(styleSpec) {
 }
 
 /**
+ * LAYOUT 1 (USER FAVORITE): L-Shaped Storage Island + Stepped-Down Integrated Dining Table
+ * Connects seamlessly to the East end of the Kitchen Counter (X=2.38, Z=1.88..2.84)
+ * and steps down cleanly to a 74 cm dining table (Z=0.62..1.88) — NO separate dining table needed!
+ */
+function createIslandDiningCombo(styleSpec, doorMat, carcassMat, handleMat) {
+  const g = new THREE.Group();
+  const stoneMat = new THREE.MeshPhysicalMaterial({
+    map: getPatternTexture('marble', '#F8F7F4', 2, 2),
+    roughness: 0.12, clearcoat: 0.85
+  });
+  const woodMat = new THREE.MeshPhysicalMaterial({
+    map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 2),
+    roughness: 0.36, clearcoat: 0.16
+  });
+  const seatMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', styleSpec.sofaColor, 1, 1), roughness: 0.84 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: '#FFF6E2', emissive: '#FFDF9E', emissiveIntensity: 1.7 });
+
+  // 1. High Storage Island Block (X=2.40, Z=1.92..2.82, W=0.72, L=0.90, H=0.90m)
+  const islandBody = new THREE.Mesh(createRoundedBoxGeometry(0.70, 0.86, 0.90, 0.01), carcassMat);
+  islandBody.position.set(2.40, 0.43, 2.37);
+  islandBody.castShadow = true; islandBody.receiveShadow = true;
+  const islandTop = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.04, 0.94, 0.012), stoneMat);
+  islandTop.position.set(2.40, 0.88, 2.37);
+  g.add(islandBody, islandTop);
+
+  // Island side storage drawers (facing East toward living room for easy access!)
+  for (let i = 0; i < 3; i++) {
+    const drw = new THREE.Mesh(createRoundedBoxGeometry(0.022, 0.24, 0.84, 0.004), doorMat);
+    drw.position.set(2.76, 0.18 + i * 0.26, 2.37);
+    const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, 0.18), handleMat);
+    hdl.position.set(2.78, 0.22 + i * 0.26, 2.37);
+    g.add(drw, hdl);
+  }
+
+  // 2. Stepped-Down Integrated Dining Table (X=2.40, Z=0.66..1.92, W=0.72, L=1.26, H=0.74m)
+  const tableTop = new THREE.Mesh(createRoundedBoxGeometry(0.72, 0.045, 1.26, 0.014), woodMat);
+  tableTop.position.set(2.40, 0.74, 1.29);
+  tableTop.castShadow = true; tableTop.receiveShadow = true;
+  // Architectural waterfall/panel leg at North end
+  const endLeg = new THREE.Mesh(createRoundedBoxGeometry(0.66, 0.72, 0.05, 0.01), woodMat);
+  endLeg.position.set(2.40, 0.36, 0.70);
+  endLeg.castShadow = true;
+  g.add(tableTop, endLeg);
+
+  // 4 Ergonomic Chairs (2 on West, 2 on East)
+  [[1.90, 0.98, Math.PI / 2], [1.90, 1.56, Math.PI / 2], [2.90, 0.98, -Math.PI / 2], [2.90, 1.56, -Math.PI / 2]].forEach(([cx, cz, rot]) => {
+    const c = buildDiningChair(woodMat, seatMat, false);
+    c.position.set(cx, 0, cz);
+    c.rotation.y = rot;
+    g.add(c);
+  });
+
+  // Sleek Linear Warm Pendant above the Integrated Island-Dining Table
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 1.15), new THREE.MeshStandardMaterial({ color: styleSpec.metalColor, metalness: 0.75, roughness: 0.25 }));
+  bar.position.set(2.40, 1.88, 1.48);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.018, 1.10), glowMat);
+  strip.position.set(2.40, 1.855, 1.48);
+  g.add(bar, strip);
+
+  return g;
+}
+
+/**
+ * LAYOUT 2: Full-Storage High Bar Island (高吧檯滿櫃儲物中島 — NO Dining Table, Max Storage!)
+ */
+function createHighBarIsland(styleSpec, doorMat, carcassMat, handleMat) {
+  const g = new THREE.Group();
+  const stoneMat = new THREE.MeshPhysicalMaterial({
+    map: getPatternTexture('marble', '#F8F7F4', 2, 2),
+    roughness: 0.12, clearcoat: 0.85
+  });
+  const metalMat = new THREE.MeshStandardMaterial({ color: styleSpec.metalColor, metalness: 0.75, roughness: 0.25 });
+  const seatMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', styleSpec.sofaColor, 1, 1), roughness: 0.84 });
+
+  // Full 188 cm long High Storage Bar Island (X=2.40, Z=0.72..2.60, H=0.92m)
+  const cab = new THREE.Mesh(createRoundedBoxGeometry(0.46, 0.88, 1.84, 0.01), carcassMat);
+  cab.position.set(2.30, 0.44, 1.66);
+  cab.castShadow = true;
+  // Overhanging Stone Bar Countertop (width 68 cm -> 22 cm knee overhang on East for barstools!)
+  const top = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.04, 1.88, 0.014), stoneMat);
+  top.position.set(2.40, 0.90, 1.66);
+  top.castShadow = true;
+  g.add(cab, top);
+
+  // 4 Full-height storage doors on West side of island (facing kitchen!)
+  for (let i = 0; i < 4; i++) {
+    const d = new THREE.Mesh(createRoundedBoxGeometry(0.02, 0.82, 0.43, 0.004), doorMat);
+    d.position.set(2.06, 0.44, 0.98 + i * 0.45);
+    g.add(d);
+  }
+
+  // 4 Barstools neatly aligned on East side (X=2.84)
+  for (let i = 0; i < 4; i++) {
+    const bz = 0.96 + i * 0.46;
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.06, 18), seatMat);
+    seat.position.set(2.84, 0.66, bz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.64, 10), metalMat);
+    pole.position.set(2.84, 0.32, bz);
+    const foot = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 8, 16), metalMat);
+    foot.rotation.x = Math.PI / 2; foot.position.set(2.84, 0.22, bz);
+    g.add(seat, pole, foot);
+  }
+
+  return g;
+}
+
+/**
+ * LAYOUT 3: Family Study & Picture-Book Shelf Island + Shared Long Table (親子共讀中島大長桌)
+ */
+function createFamilyStudyIsland(styleSpec, doorMat, carcassMat) {
+  const g = new THREE.Group();
+  const woodMat = new THREE.MeshPhysicalMaterial({
+    map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 2),
+    roughness: 0.38, clearcoat: 0.14
+  });
+  const seatMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', styleSpec.sofaColor, 1, 1), roughness: 0.84 });
+
+  // Open Picture-Book & Toy Shelf Island End (Z=2.05..2.70, H=0.90m)
+  const shelfBody = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.88, 0.64, 0.012), carcassMat);
+  shelfBody.position.set(2.40, 0.44, 2.38);
+  const shelfTop = new THREE.Mesh(createRoundedBoxGeometry(0.78, 0.04, 0.68, 0.012), woodMat);
+  shelfTop.position.set(2.40, 0.90, 2.38);
+  g.add(shelfBody, shelfTop);
+
+  // Colorful Kids' Books displayed on East-facing open cubbies
+  const bookColors = ['#D98276', '#7BA08A', '#E2B86B', '#6E89A6', '#C898A6'];
+  for (let i = 0; i < 5; i++) {
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.08), new THREE.MeshStandardMaterial({ color: bookColors[i], roughness: 0.7 }));
+    bk.position.set(2.78, 0.52, 2.18 + i * 0.10);
+    g.add(bk);
+  }
+
+  // Extended Shared Family Study/Dining Table (Z=0.72..2.04, H=0.74m)
+  const tableTop = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.045, 1.32, 0.014), woodMat);
+  tableTop.position.set(2.40, 0.74, 1.38);
+  tableTop.castShadow = true;
+  const leg = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.72, 0.05, 0.01), woodMat);
+  leg.position.set(2.40, 0.36, 0.76);
+  g.add(tableTop, leg);
+
+  // Long Wooden Bench on West + 2 Chairs on East
+  const bench = new THREE.Mesh(createRoundedBoxGeometry(0.32, 0.04, 1.06, 0.012), woodMat);
+  bench.position.set(1.88, 0.44, 1.38);
+  g.add(bench);
+  [1.04, 1.66].forEach(cz => {
+    const c = buildDiningChair(woodMat, seatMat, false);
+    c.position.set(2.90, 0, cz);
+    c.rotation.y = -Math.PI / 2;
+    g.add(c);
+  });
+
+  return g;
+}
+
+/**
  * 4 GENUINELY DISTINCT DINING + PENDANT LIGHT SETS:
  * - 'round_bistro': 105 cm Round Pedestal Table + 4 chairs + French Globe Glass Chandelier
  * - 'japanese_bench': Solid Wood Table + Long Wooden Bench + 2 Chairs + Japanese Paper Lantern
@@ -682,9 +1194,9 @@ function createStyledDiningSet(styleSpec) {
       g.add(globe);
     });
   } else {
-    // Rectangular Dining Table oriented North-South (78 cm wide x 134 cm long) for clean kitchen/living flow!
-    addContactShadow(g, 1.25, 1.75);
-    const top = new THREE.Mesh(createRoundedBoxGeometry(0.78, 0.04, 1.34, 0.014), woodMat);
+    // Rectangular Dining Table oriented North-South (74 cm wide x 120 cm long — standard compact Taiwanese 4-seat!)
+    addContactShadow(g, 1.18, 1.58);
+    const top = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.04, 1.20, 0.014), woodMat);
     top.position.y = 0.74;
     top.castShadow = true; top.receiveShadow = true;
     g.add(top);
@@ -1119,13 +1631,24 @@ function createBestaTVWall(doorMat, carcassMat, handleMat) {
     g.add(f);
   }
 
-  const tower = new THREE.Mesh(createRoundedBoxGeometry(0.60, 1.90, 0.40, 0.008), carcassMat);
-  tower.position.set(-0.90, 0.98, 0);
-  const tDoor = new THREE.Mesh(createRoundedBoxGeometry(0.58, 1.86, 0.02, 0.004), doorMat);
-  tDoor.position.set(-0.90, 0.98, 0.21);
+  const tower = new THREE.Mesh(createRoundedBoxGeometry(0.60, 2.32, 0.40, 0.008), carcassMat);
+  tower.position.set(-0.90, 1.16, 0);
+  const tDoor = new THREE.Mesh(createRoundedBoxGeometry(0.58, 2.28, 0.02, 0.004), doorMat);
+  tDoor.position.set(-0.90, 1.16, 0.21);
   const tHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.20, 10), handleMat);
-  tHandle.position.set(-0.66, 0.98, 0.23);
+  tHandle.position.set(-0.66, 1.16, 0.23);
   g.add(tower, tDoor, tHandle);
+
+  // Overhead Wall-Mounted Storage Cabinets above TV (180 x 36 x 50 cm -> huge extra seasonal storage!)
+  const overheadBody = new THREE.Mesh(createRoundedBoxGeometry(1.80, 0.48, 0.36, 0.008), carcassMat);
+  overheadBody.position.set(0.30, 2.08, -0.02);
+  overheadBody.castShadow = true;
+  g.add(overheadBody);
+  for (let i = 0; i < 3; i++) {
+    const od = new THREE.Mesh(createRoundedBoxGeometry(0.585, 0.46, 0.02, 0.004), doorMat);
+    od.position.set(-0.30 + i * 0.60, 2.08, 0.17);
+    g.add(od);
+  }
 
   const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.82, 0.025), new THREE.MeshStandardMaterial({ color: '#14161A', roughness: 0.22, metalness: 0.6 }));
   tvFrame.position.set(0.32, 1.22, -0.15);
@@ -1148,7 +1671,7 @@ function createNightstandWithLamp(styleSpec) {
   return g;
 }
 
-function createMickeDesk(width, depth, colorHex, isTeenStage) {
+function createMickeDesk(width, depth, colorHex, isTeenStage, compactTuck = false) {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.40 });
   const top = new THREE.Mesh(createRoundedBoxGeometry(width, 0.035, depth, 0.01), mat);
@@ -1172,12 +1695,14 @@ function createMickeDesk(width, depth, colorHex, isTeenStage) {
   }
 
   const chairMat = new THREE.MeshStandardMaterial({ color: isTeenStage ? '#4A5058' : '#E2C8B8', roughness: 0.82 });
+  const chairX = compactTuck ? 0.15 : -0.12;
+  const chairZ = compactTuck ? 0.22 : 0.36;
   const chairSeat = new THREE.Mesh(createRoundedBoxGeometry(0.38, 0.045, 0.38, 0.016), chairMat);
-  chairSeat.position.set(-0.12, 0.44, 0.36);
+  chairSeat.position.set(chairX, 0.44, chairZ);
   const chairBack = new THREE.Mesh(createRoundedBoxGeometry(0.36, 0.32, 0.04, 0.015), chairMat);
-  chairBack.position.set(-0.12, 0.62, 0.54);
+  chairBack.position.set(chairX, 0.62, chairZ + 0.18);
   const chairLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 10), new THREE.MeshStandardMaterial({ color: '#333', metalness: 0.7 }));
-  chairLeg.position.set(-0.12, 0.21, 0.36);
+  chairLeg.position.set(chairX, 0.21, chairZ);
   g.add(chairSeat, chairBack, chairLeg);
   return g;
 }

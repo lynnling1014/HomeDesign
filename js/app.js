@@ -1,36 +1,50 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=5';
-import { createArchitecture } from './architecture.js?v=5';
-import { createApartmentFurniture } from './furniture.js?v=5';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=18';
+import { createArchitecture } from './architecture.js?v=18';
+import { createApartmentFurniture } from './furniture.js?v=18';
 
 // Application State
 const state = {
   styleId: 'japanese_muji',
   materialId: '02',
   doorMode: 'sliding',     // 'sliding' (有拉門版) | 'hinged' (無拉門/推開門版)
+  diningLayout: 'island_dining', // 'island_dining' | 'bar_island' | 'study_island' | 'standard_table'
+  pcLayout: 'desk_living_island', // 'desk_living_island' | 'desk_dual_wall' | 'desk_master_laptop' | 'desk_boyroom_study'
+  guestBathMode: 'builder_hidden', // 'builder_hidden' (建商原位+隱藏門+76cm走道) | 'standard_door'
   doorOpenRatio: 0,        // 0..1
   syncInteriorMat: true,
   stage: 'now',            // 'now' (2027) | 'future' (2037)
   lighting: 'day',         // 'day' | 'sunset' | 'night'
   cutaway: true,
   showDims: true,
-  activeCam: 'overview'
+  activeCam: 'overview',
+  useBlenderGlb: false
 };
 
 // Three.js Globals
-let renderer, scene, camera, controls;
+let renderer, scene, camera, controls, composer, gtaoPass, bloomPass;
 let archGroup = null;
 let furnGroup = null;
+let blenderGroup = null;
 let animatableDoors = [];
-let sunLight, hemiLight, fillLights = [];
+let sunLight, hemiLight, fillLights = [], areaLights = [];
 let camAnim = null;
 
 // Walkthrough State & Spline Path (Human Eye-Level Y = 1.56m)
 const wt = {
   active: false,
   mode: 'auto',      // 'auto' | 'free'
+  hybridEnabled: false,
+  currentPhotoSrc: '',
   playing: true,
   progress: 0,       // 0..1
   speed: 0.018,      // full apartment tour ~55 seconds
@@ -108,9 +122,10 @@ function initThree() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color('#13161C');
 
-  // Realistic Studio Environment Map for crisp Mirror / High-Gloss / Glass reflections
+  // Realistic Studio Environment Map (kept subtle so walls never wash out)
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.42;
 
   camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
   camera.position.set(...CAMERA_PRESETS.overview.pos);
@@ -124,6 +139,7 @@ function initThree() {
   controls.target.set(...CAMERA_PRESETS.overview.target);
 
   setupLights();
+  setupPostProcessing();
   setupDimensionLabels();
   initWalkthroughCurves();
   rebuildScene();
@@ -173,38 +189,86 @@ function setupLights() {
     fillLights.push(pl);
   });
 
+  // Real Architectural Area Lights (balanced so walls stay rich & never blow out)
+  RectAreaLightUniformsLib.init();
+  const linearPendantLight = new THREE.RectAreaLight('#FFE3B8', 1.15, 1.40, 0.14);
+  linearPendantLight.position.set(1.35, 2.12, 2.02);
+  linearPendantLight.lookAt(1.35, 0.85, 2.02);
+  scene.add(linearPendantLight);
+  areaLights.push(linearPendantLight);
+
+  const coveNorthLight = new THREE.RectAreaLight('#FFE5BF', 0.65, 5.4, 0.25);
+  coveNorthLight.position.set(3.10, 2.66, 0.36);
+  coveNorthLight.lookAt(3.10, 2.20, 1.60);
+  scene.add(coveNorthLight);
+  areaLights.push(coveNorthLight);
+
+  const coveEastLight = new THREE.RectAreaLight('#FFE5BF', 0.60, 2.2, 0.25);
+  coveEastLight.position.set(5.84, 2.66, 1.45);
+  coveEastLight.lookAt(4.20, 1.80, 1.45);
+  scene.add(coveEastLight);
+  areaLights.push(coveEastLight);
+
   applyLightingMood(state.lighting);
+}
+
+function setupPostProcessing() {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+
+  // GTAO (Ground Truth Ambient Occlusion) for crisp wall-corner & ceiling-seam soft shadows
+  gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+  gtaoPass.output = GTAOPass.OUTPUT.Default;
+  gtaoPass.updateGtaoMaterial({ radius: 0.40, distanceExponent: 1.5, thickness: 1.1, samples: 12 });
+  composer.addPass(gtaoPass);
+
+  // High-threshold UnrealBloom so ONLY true glowing LED lamps/strips halo (NEVER white walls!)
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.14,  // subtle architectural glow
+    0.45,  // soft radius
+    1.85   // high threshold prevents white walls/floors from ever glowing
+  );
+  composer.addPass(bloomPass);
+
+  composer.addPass(new OutputPass());
 }
 
 function applyLightingMood(mood) {
   state.lighting = mood;
   if (mood === 'day') {
-    scene.background = new THREE.Color('#272E3A');
+    scene.background = new THREE.Color('#232933');
+    scene.environmentIntensity = 0.42;
     hemiLight.color.set('#FFFFFF');
-    hemiLight.groundColor.set('#8A7E6E');
-    hemiLight.intensity = 1.05;
-    sunLight.color.set('#FFF7EA');
-    sunLight.intensity = 2.45;
+    hemiLight.groundColor.set('#7A6F62');
+    hemiLight.intensity = 0.45;
+    sunLight.color.set('#FFF6E8');
+    sunLight.intensity = 1.15;
     sunLight.position.set(-5.8, 11.2, 4.2);
-    fillLights.forEach(l => { l.intensity = 0.72; l.color.set('#FFF0DC'); });
-    renderer.toneMappingExposure = 1.18;
+    fillLights.forEach(l => { l.intensity = 0.22; l.color.set('#FFEED8'); });
+    areaLights.forEach((l, i) => { l.intensity = i === 0 ? 1.15 : 0.60; });
+    renderer.toneMappingExposure = 0.88;
   } else if (mood === 'sunset') {
-    scene.background = new THREE.Color('#261F22');
+    scene.background = new THREE.Color('#221B1E');
+    scene.environmentIntensity = 0.34;
     hemiLight.color.set('#FFD7B0');
-    hemiLight.intensity = 0.72;
+    hemiLight.intensity = 0.35;
     sunLight.color.set('#FF9C59');
-    sunLight.intensity = 2.55;
+    sunLight.intensity = 1.25;
     sunLight.position.set(-9.5, 4.5, 3.0);
-    fillLights.forEach(l => { l.intensity = 1.25; l.color.set('#FFD8A6'); });
-    renderer.toneMappingExposure = 1.12;
+    fillLights.forEach(l => { l.intensity = 0.48; l.color.set('#FFD6A0'); });
+    areaLights.forEach((l, i) => { l.intensity = i === 0 ? 1.65 : 0.90; });
+    renderer.toneMappingExposure = 0.88;
   } else {
     scene.background = new THREE.Color('#0E1118');
+    scene.environmentIntensity = 0.22;
     hemiLight.color.set('#6E84A8');
-    hemiLight.intensity = 0.35;
+    hemiLight.intensity = 0.18;
     sunLight.color.set('#89A7D6');
-    sunLight.intensity = 0.40;
-    fillLights.forEach(l => { l.intensity = 2.25; l.color.set('#FFDFB0'); });
-    renderer.toneMappingExposure = 1.18;
+    sunLight.intensity = 0.18;
+    fillLights.forEach(l => { l.intensity = 0.95; l.color.set('#FFDFB0'); });
+    areaLights.forEach((l, i) => { l.intensity = i === 0 ? 2.20 : 1.15; });
+    renderer.toneMappingExposure = 0.94;
   }
 }
 
@@ -222,22 +286,63 @@ function rebuildScene() {
 
   if (archGroup) scene.remove(archGroup);
   if (furnGroup) scene.remove(furnGroup);
+  if (blenderGroup) blenderGroup.visible = state.useBlenderGlb;
 
-  archGroup = createArchitecture(styleSpec, state.cutaway);
-  scene.add(archGroup);
+  if (!state.useBlenderGlb) {
+    archGroup = createArchitecture(styleSpec, state.cutaway, state.guestBathMode);
+    scene.add(archGroup);
 
-  const built = createApartmentFurniture(styleSpec, matSpec, {
-    doorMode: state.doorMode,
-    syncInteriorMat: state.syncInteriorMat,
-    stage: state.stage
-  });
-  furnGroup = built.group;
-  animatableDoors = built.animatableDoors;
-  scene.add(furnGroup);
+    const built = createApartmentFurniture(styleSpec, matSpec, {
+      doorMode: state.doorMode,
+      diningLayout: state.diningLayout,
+      pcLayout: state.pcLayout,
+      guestBathMode: state.guestBathMode,
+      syncInteriorMat: state.syncInteriorMat,
+      stage: state.stage
+    });
+    furnGroup = built.group;
+    animatableDoors = built.animatableDoors;
+    scene.add(furnGroup);
 
-  applyDoorOpenRatio(state.doorOpenRatio);
-  updateInfoDrawer(styleSpec, matSpec, built.furnitureList);
+    applyDoorOpenRatio(state.doorOpenRatio);
+    updateInfoDrawer(styleSpec, matSpec, built.furnitureList);
+  } else if (blenderGroup) {
+    const ceilObj = blenderGroup.getObjectByName('Architectural_Ceiling');
+    if (ceilObj) ceilObj.visible = !state.cutaway;
+  }
   updateStatusBar(styleSpec, matSpec);
+}
+
+function toggleBlenderGlbMode(btn) {
+  state.useBlenderGlb = !state.useBlenderGlb;
+  btn.classList.toggle('active', state.useBlenderGlb);
+
+  if (state.useBlenderGlb && !blenderGroup) {
+    const loader = new GLTFLoader();
+    loader.load(
+      'assets/a3_cycles_scene.glb?v=7',
+      gltf => {
+        blenderGroup = gltf.scene;
+        blenderGroup.traverse(obj => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        scene.add(blenderGroup);
+        rebuildScene();
+      },
+      undefined,
+      err => {
+        console.error('GLB load failed:', err);
+        state.useBlenderGlb = false;
+        btn.classList.remove('active');
+        alert('尚未找到 assets/a3_cycles_scene.glb，請確認 Blender 匯出已完成！');
+      }
+    );
+  } else {
+    rebuildScene();
+  }
 }
 
 function applyDoorOpenRatio(ratio) {
@@ -251,6 +356,20 @@ function applyDoorOpenRatio(ratio) {
     }
   });
 }
+
+const AISLE_DIMENSIONS = [
+  { name: '玄關主走道', dim: '96.5 cm', pos: [5.78, 0.15, 3.85] },
+  { name: '客衛門前動線', dim: '76 cm', pos: [4.35, 0.15, 2.60] },
+  { name: '客廳無茶几活動區', dim: '136 cm', pos: [5.08, 0.15, 1.52] },
+  { name: '餐桌↔沙發過道', dim: '75 cm', pos: [3.12, 0.15, 1.15] },
+  { name: '廚房黃金走道', dim: '120 cm', pos: [1.15, 0.15, 1.65] },
+  { name: '中央走廊', dim: '83 cm', pos: [2.02, 0.15, -0.75] },
+  { name: '主臥床尾走道', dim: '104 cm', pos: [3.65, 0.15, -1.25] },
+  { name: '主衛入口走道', dim: '68 cm', pos: [4.50, 0.15, -0.55] },
+  { name: '女孩房書桌過道', dim: '67 cm', pos: [0.85, 0.15, -3.15] },
+  { name: '男孩房開門淨空', dim: '52 cm', pos: [0.60, 0.15, -0.75] },
+  { name: '陽台出入淨寬', dim: '104 cm', pos: [-0.75, 0.15, 1.70] }
+];
 
 function setupDimensionLabels() {
   labelsLayer.innerHTML = '';
@@ -266,6 +385,28 @@ function setupDimensionLabels() {
       pos: new THREE.Vector3((r.x0 + r.x1) / 2, 0.25, (r.z0 + r.z1) / 2)
     });
   });
+
+  // Add Green 3D Aisle Width Badges directly on every walkway!
+  AISLE_DIMENSIONS.forEach(a => {
+    const el = document.createElement('div');
+    el.className = 'dim-label aisle-badge';
+    el.innerHTML = `<strong>↔ ${a.dim}</strong>${a.name}`;
+    labelsLayer.appendChild(el);
+    dimMarkers.push({
+      el,
+      pos: new THREE.Vector3(...a.pos)
+    });
+  });
+
+  // Populate Right Panel Aisle Width & Shoe Storage Summary
+  const aisleDiv = document.getElementById('info-aisle-list');
+  if (aisleDiv) {
+    aisleDiv.innerHTML = `
+      <div class="aisle-pill"><span>玄關鞋櫃預估容量</span><strong>45～52 雙鞋＋污衣</strong></div>
+      <div class="aisle-pill"><span>全室新增儲物高櫃</span><strong>+3 座頂天儲物</strong></div>
+      ${AISLE_DIMENSIONS.map(a => `<div class="aisle-pill"><span>${a.name}</span><strong>${a.dim}</strong></div>`).join('')}
+    `;
+  }
 }
 
 function updateDimensionLabels() {
@@ -359,6 +500,15 @@ function syncActiveUI() {
   document.querySelectorAll('#door-mode-toggle .mode-card').forEach(el => {
     el.classList.toggle('active', el.dataset.mode === state.doorMode);
   });
+  document.querySelectorAll('#dining-layout-toggle .mode-card').forEach(el => {
+    el.classList.toggle('active', el.dataset.layout === state.diningLayout);
+  });
+  document.querySelectorAll('#pc-layout-toggle .mode-card').forEach(el => {
+    el.classList.toggle('active', el.dataset.pc === state.pcLayout);
+  });
+  document.querySelectorAll('#guestbath-layout-toggle .mode-card').forEach(el => {
+    el.classList.toggle('active', el.dataset.gb === state.guestBathMode);
+  });
   document.querySelectorAll('#stage-toggle button').forEach(el => {
     el.classList.toggle('active', el.dataset.stage === state.stage);
   });
@@ -444,6 +594,33 @@ function bindEvents() {
     });
   });
 
+  // Kitchen/Dining Spatial Layout Toggle (Island-Dining Combo / High Bar Island / Family Study Island / Standard Table)
+  document.querySelectorAll('#dining-layout-toggle .mode-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.diningLayout = btn.dataset.layout;
+      syncActiveUI();
+      rebuildScene();
+    });
+  });
+
+  // Parents' Dual-PC (Desktop + Laptop) Layout Toggle
+  document.querySelectorAll('#pc-layout-toggle .mode-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.pcLayout = btn.dataset.pc;
+      syncActiveUI();
+      rebuildScene();
+    });
+  });
+
+  // Guest Bathroom Door Mode Toggle (Builder Original Position + Hidden Door vs Standard Door)
+  document.querySelectorAll('#guestbath-layout-toggle .mode-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.guestBathMode = btn.dataset.gb;
+      syncActiveUI();
+      rebuildScene();
+    });
+  });
+
   // Door Open Slider
   const slider = document.getElementById('door-open-slider');
   const valLabel = document.getElementById('door-open-val');
@@ -516,7 +693,50 @@ function bindEvents() {
   const btnWtFree = document.getElementById('wt-mode-free');
   const btnWtPlay = document.getElementById('wt-play-pause');
   const btnWtExit = document.getElementById('wt-exit');
+  const btnWtHybrid = document.getElementById('wt-hybrid-toggle');
+  const btnWtQuickDoor = document.getElementById('wt-quick-door');
   const wtScrubber = document.getElementById('wt-scrubber');
+
+  if (btnWtHybrid) {
+    btnWtHybrid.addEventListener('click', () => {
+      wt.hybridEnabled = !wt.hybridEnabled;
+      btnWtHybrid.classList.toggle('active', wt.hybridEnabled);
+      btnWtHybrid.textContent = wt.hybridEnabled ? '✨ 實景融合：開' : '✨ 實景融合：關';
+      updateHybridPhotorealOverlay(wt.progress);
+    });
+  }
+
+  if (btnWtQuickDoor) {
+    btnWtQuickDoor.addEventListener('click', () => {
+      state.doorMode = state.doorMode === 'sliding' ? 'hinged' : 'sliding';
+      syncActiveUI();
+      rebuildScene();
+      updateHybridPhotorealOverlay(wt.progress);
+    });
+  }
+
+  document.querySelectorAll('#wt-style-strip button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetStyle = DESIGN_STYLES.find(s => s.id === btn.dataset.style);
+      if (!targetStyle) return;
+      state.styleId = targetStyle.id;
+      state.materialId = targetStyle.defaultMaterial;
+      syncActiveUI();
+      rebuildScene();
+      document.querySelectorAll('#wt-style-strip button').forEach(b => b.classList.toggle('active', b === btn));
+      updateHybridPhotorealOverlay(wt.progress);
+    });
+  });
+
+  // Subtle 3D mouse parallax on photorealistic overlay so it feels alive and dimensional!
+  window.addEventListener('pointermove', e => {
+    if (!wt.active || !wt.hybridEnabled) return;
+    const photoImg = document.getElementById('wt-photo-img');
+    if (!photoImg) return;
+    const nx = (e.clientX / window.innerWidth - 0.5) * -22;
+    const ny = (e.clientY / window.innerHeight - 0.5) * -14;
+    photoImg.style.transform = `scale(1.07) translate(${nx.toFixed(1)}px, ${ny.toFixed(1)}px)`;
+  });
 
   function enterWalkthrough() {
     if (wt.active) return;
@@ -558,6 +778,8 @@ function bindEvents() {
 
     document.body.classList.remove('walkthrough-active');
     wtHud.classList.add('hidden');
+    const stageEl = document.getElementById('wt-photo-stage');
+    if (stageEl) stageEl.classList.remove('visible');
     rebuildScene();
     flyToCamera('overview');
   }
@@ -586,6 +808,8 @@ function bindEvents() {
     wt.yaw = Math.atan2(-dir.x, -dir.z);
     wt.pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.8, 0.8));
     document.getElementById('wt-zone-label').textContent = '自由漫遊模式（眼高 156 cm）';
+    const stageEl = document.getElementById('wt-photo-stage');
+    if (stageEl) stageEl.classList.remove('visible');
   });
 
   btnWtPlay.addEventListener('click', () => {
@@ -653,6 +877,82 @@ function bindEvents() {
     wt.pitch = THREE.MathUtils.clamp(wt.pitch - dy * 0.0036, -0.75, 0.85);
   });
   window.addEventListener('pointerup', () => { wt.dragging = false; });
+
+  // ==================== RAYCASTER MOUSE-HOVER FURNITURE DIMENSION TOOLTIP ====================
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  const hoverTooltip = document.getElementById('hover-tooltip');
+  const htName = document.getElementById('ht-name');
+  const htDim = document.getElementById('ht-dim');
+  const htDetail = document.getElementById('ht-detail');
+
+  canvas.addEventListener('pointermove', e => {
+    if (!hoverTooltip || wt.active || state.useBlenderGlb || !furnGroup) {
+      if (hoverTooltip) hoverTooltip.classList.add('hidden');
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(furnGroup.children, true);
+    const hitWithInfo = hits.find(h => h.object && h.object.userData && h.object.userData.furnInfo);
+    if (hitWithInfo) {
+      const info = hitWithInfo.object.userData.furnInfo;
+      htName.textContent = info.name;
+      htDim.textContent = `📐 尺寸：${info.dim}`;
+      htDetail.textContent = info.detail || '';
+      hoverTooltip.style.left = `${Math.min(e.clientX, window.innerWidth - 295)}px`;
+      hoverTooltip.style.top = `${Math.min(e.clientY, window.innerHeight - 110)}px`;
+      hoverTooltip.classList.remove('hidden');
+      canvas.style.cursor = 'pointer';
+    } else {
+      hoverTooltip.classList.add('hidden');
+      canvas.style.cursor = 'grab';
+    }
+  });
+  canvas.addEventListener('pointerleave', () => {
+    if (hoverTooltip) hoverTooltip.classList.add('hidden');
+  });
+
+  // ==================== PHOTOREALISTIC RENDER GALLERY & SPLIT COMPARISON ====================
+  const galleryModal = document.getElementById('render-gallery-modal');
+  const openGallery = () => galleryModal && galleryModal.classList.remove('hidden');
+  const closeGallery = () => galleryModal && galleryModal.classList.add('hidden');
+
+  const btnGalTop = document.getElementById('btn-gallery-top');
+  const btnGalLeft = document.getElementById('btn-gallery-left');
+  const btnGalClose = document.getElementById('close-gallery');
+  const btnBlender = document.getElementById('btn-blender-glb');
+  if (btnBlender) btnBlender.addEventListener('click', () => toggleBlenderGlbMode(btnBlender));
+  if (btnGalTop) btnGalTop.addEventListener('click', openGallery);
+  if (btnGalLeft) btnGalLeft.addEventListener('click', openGallery);
+  if (btnGalClose) btnGalClose.addEventListener('click', closeGallery);
+
+  const splitRange = document.getElementById('split-range');
+  const splitClip = document.getElementById('split-clip');
+  const splitDivider = document.getElementById('split-divider');
+  if (splitRange && splitClip && splitDivider) {
+    splitRange.addEventListener('input', () => {
+      const pct = Number(splitRange.value);
+      splitClip.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      splitDivider.style.left = `${pct}%`;
+    });
+  }
+
+  const lightbox = document.getElementById('render-lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  const lbCap = document.getElementById('lightbox-caption');
+  document.querySelectorAll('.render-card').forEach(card => {
+    card.addEventListener('click', () => {
+      lbImg.src = card.dataset.src;
+      lbCap.textContent = card.dataset.title;
+      lightbox.classList.remove('hidden');
+    });
+  });
+  const btnLbClose = document.getElementById('close-lightbox');
+  if (btnLbClose) btnLbClose.addEventListener('click', () => lightbox.classList.add('hidden'));
+  if (lightbox) lightbox.addEventListener('click', e => { if (e.target === lightbox) lightbox.classList.add('hidden'); });
 }
 
 function applyWalkthroughAutoPose(t) {
@@ -676,12 +976,69 @@ function applyWalkthroughAutoPose(t) {
   document.querySelectorAll('#wt-chapters button').forEach(b => {
     b.classList.toggle('active', Number(b.dataset.t) === currentChapter.t);
   });
+
+  updateHybridPhotorealOverlay(clamped);
+}
+
+/**
+ * Hybrid Walkthrough Engine:
+ * Smoothly crossfades magazine-grade photorealistic renders at key room stations
+ * (Living/Dining/Kitchen, Master Bedroom Sliding vs. Hinged, Kids' Growth Room)
+ * while seamlessly returning to 3D WebGL when traversing hallways & doorways!
+ */
+function getLivingRenderForStyle(styleId) {
+  return { src: 'renders/cycles_01_living_dining.png?v=10', label: 'Blender Cycles 100% A3 精準格局光追｜客廳視角' };
+}
+
+function updateHybridPhotorealOverlay(t) {
+  const stageEl = document.getElementById('wt-photo-stage');
+  const imgEl = document.getElementById('wt-photo-img');
+  const capEl = document.getElementById('wt-photo-caption');
+  const doorBtn = document.getElementById('wt-quick-door');
+  if (!stageEl || !imgEl) return;
+
+  if (!wt.active || !wt.hybridEnabled || wt.mode !== 'auto') {
+    stageEl.classList.remove('visible');
+    return;
+  }
+
+  let match = null;
+  let isMaster = false;
+
+  if (t >= 0.15 && t <= 0.30) {
+    match = { src: 'renders/cycles_01_living_dining.png?v=10', label: 'Blender Cycles A3 精準光追｜客廳沙發與木格柵電視牆' };
+  } else if (t > 0.30 && t <= 0.50) {
+    match = { src: 'renders/cycles_02_kitchen_dining.png?v=10', label: 'Blender Cycles A3 精準光追｜餐廚冰箱與壓克力線性吊燈' };
+  } else if (t >= 0.63 && t <= 0.75) {
+    isMaster = true;
+    match = state.doorMode === 'sliding'
+      ? { src: 'renders/cycles_03_master_sliding.png?v=10', label: 'Blender Cycles A3 夫妻主臥｜有拉門版（PAX MEHAMN 四格滑門）' }
+      : { src: 'renders/cycles_04_master_hinged.png?v=10', label: 'Blender Cycles A3 夫妻主臥｜無拉門版（推開門開啟・同機位像素對齊）' };
+  } else if (t >= 0.79 && t <= 0.89) {
+    match = { src: 'renders/cycles_05_kids_room.png?v=10', label: 'Blender Cycles A3 5歲女孩房｜10年成長配置（SLÄKT＋MICKE＋SMÅSTAD）' };
+  }
+
+  if (match) {
+    if (wt.currentPhotoSrc !== match.src) {
+      wt.currentPhotoSrc = match.src;
+      imgEl.src = match.src;
+    }
+    if (capEl) capEl.textContent = match.label;
+    if (doorBtn) {
+      doorBtn.classList.toggle('hidden', !isMaster);
+      doorBtn.textContent = state.doorMode === 'sliding' ? '🚪 切換為推開門實景' : '🚪 切換為有拉門實景';
+    }
+    stageEl.classList.add('visible');
+  } else {
+    stageEl.classList.remove('visible');
+  }
 }
 
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
 }
 
 const clock = new THREE.Clock();
@@ -722,7 +1079,11 @@ function animate() {
   }
 
   updateDimensionLabels();
-  renderer.render(scene, camera);
+  if (composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 initThree();
