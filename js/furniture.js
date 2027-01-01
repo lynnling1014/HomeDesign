@@ -167,13 +167,13 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     tagInfo(diningPantry, `餐廳餐邊儲物高櫃 (BESTÅ / BILLY)`, '寬 80 × 深 34 × 高 224 cm', '收納衛生紙、零食乾貨、水杯、醫藥箱與繪本');
     group.add(diningPantry);
   } else if (pcLayout === 'desk_dual_wall') {
-    // Option 2: 175 cm Side-by-Side Dual-PC Workstation (Desktop + Laptop) + Full 175 cm Overhead Storage Cabinets!
+    // Option 2: 132 cm Compact Side-by-Side Dual-PC Workstation (X=4.43..5.75) — fits 100% inside the 136 cm clear gap between Sofa (X=4.40) and TV Wall (X=5.76)!
     const dualDesk = createParentsWorkstation({
-      width: 1.75, depth: 0.52, hasDesktop: true, hasLaptop: true,
+      width: 1.32, depth: 0.48, hasDesktop: true, hasLaptop: true,
       doorMat, carcassMat, handleMat, styleSpec
     });
-    dualDesk.position.set(4.78, 0, 0.27);
-    tagInfo(dualDesk, '方案2：夫妻 175 cm 雙人並排工作桌＋頂天儲物吊櫃', '寬 175 × 深 52 × 高 232 cm（桌面高 75 cm）', '右側 105 cm 放桌電大螢幕＋主機・左側 70 cm 放筆電・上方滿排儲物吊櫃');
+    dualDesk.position.set(5.09, 0, 0.25);
+    tagInfo(dualDesk, '方案2：夫妻 132 cm 雙人並排工作桌＋頂天儲物吊櫃', '寬 132 × 深 48 × 高 232 cm（桌面高 75 cm）', '精準置於沙發與電視櫃間 136 cm 淨空區・兩張椅子距沙發與電視櫃各留 17 cm 零碰撞');
     group.add(dualDesk);
 
     const slimPantry = createSystemWardrobe({
@@ -181,16 +181,16 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
       doorMode: 'hinged', matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
     });
     slimPantry.position.set(3.15, 0, 0.19);
-    tagInfo(slimPantry, '餐廳瘦長餐邊儲物櫃', '寬 60 × 深 34 × 高 224 cm', '搭配 175 cm 雙人工作桌仍保留充裕走道與備品儲物');
+    tagInfo(slimPantry, '餐廳瘦長餐邊儲物櫃', '寬 60 × 深 34 × 高 224 cm', '保留充裕走道與備品儲物');
     group.add(slimPantry);
   } else {
-    // Option 1 (Living Desktop + Island Laptop) & Option 3 (Living Desktop + Master Bedroom Laptop)
+    // Option 1, 3, 4: 124 cm Desktop Workstation centered cleanly at X=5.08 (X=4.46..5.70 -> 6 cm clear of Sofa & TV!)
     const desktopDesk = createParentsWorkstation({
-      width: 1.24, depth: 0.52, hasDesktop: true, hasLaptop: false,
+      width: 1.24, depth: 0.50, hasDesktop: true, hasLaptop: false,
       doorMat, carcassMat, handleMat, styleSpec
     });
-    desktopDesk.position.set(5.05, 0, 0.27);
-    tagInfo(desktopDesk, '客廳北牆桌電固定工作站＋頂天儲物吊櫃', '寬 124 × 深 52 × 高 232 cm（桌面高 75 cm）', '放置 32 吋寬螢幕＋桌下 PC 主機＋人體工學椅・上方保留 124 cm 儲物吊櫃');
+    desktopDesk.position.set(5.08, 0, 0.26);
+    tagInfo(desktopDesk, '客廳北牆桌電固定工作站＋頂天儲物吊櫃', '寬 124 × 深 50 × 高 232 cm（桌面高 75 cm）', '放置 32 吋寬螢幕＋桌下 PC 主機＋人體工學椅・上方保留 124 cm 儲物吊櫃');
     group.add(desktopDesk);
 
     const diningPantry = createSystemWardrobe({
@@ -254,9 +254,10 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   tagInfo(lamp, '造型暖光立燈', '直徑 32 × 高 166 cm', '客廳角落閱讀與夜間氣氛照明（零干涉）');
   group.add(lamp);
 
-  const plant1 = createPottedPlant(1.18);
-  plant1.position.set(5.76, 0, 0.24);
-  tagInfo(plant1, '室內觀葉植栽', '直徑 35 × 高 115 cm', '柔化電視牆角落線條');
+  const plant1 = createPottedPlant(1.05);
+  // Placed cleanly at South-West Living / Guest Bath wall corner (X=3.22, Z=2.66) — NEVER clips into North wall desk!
+  plant1.position.set(3.22, 0, 2.66);
+  tagInfo(plant1, '室內觀葉植栽', '直徑 32 × 高 105 cm', '置於客廳南側牆角，不干涉任何書桌與走道');
   group.add(plant1);
 
   // ==================== 4. DINING / KITCHEN ISLAND LAYOUT (4 DISTINCT SPATIAL DESIGNS!) ====================
@@ -463,51 +464,52 @@ function createParentsWorkstation({ width, depth, hasDesktop, hasLaptop, doorMat
     g.add(taskLed);
   }
 
-  // Desktop PC Setup (Ultrawide 32" Monitor + Keyboard + Under-desk PC Tower + Ergonomic Chair)
+  // Desktop PC Setup (27"–32" Monitor + Keyboard + Under-desk PC Tower + Ergonomic Chair)
   if (hasDesktop) {
-    const dx = hasLaptop ? width * 0.22 : 0;
-    const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.36, 0.024), darkMat);
-    monitor.position.set(dx, 1.02, -0.14);
-    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.69, 0.33, 0.008), screenMat);
-    screen.position.set(dx, 1.02, -0.125);
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.05), darkMat);
-    stand.position.set(dx, 0.82, -0.14);
-    const kbd = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.014, 0.13), darkMat);
-    kbd.position.set(dx, 0.765, 0.06);
+    const dx = hasLaptop ? width * 0.24 : 0;
+    const monW = hasLaptop ? 0.54 : 0.70;
+    const monitor = new THREE.Mesh(new THREE.BoxGeometry(monW, 0.34, 0.024), darkMat);
+    monitor.position.set(dx, 1.01, -0.13);
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(monW - 0.03, 0.31, 0.008), screenMat);
+    screen.position.set(dx, 1.01, -0.115);
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.05), darkMat);
+    stand.position.set(dx, 0.82, -0.13);
+    const kbd = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.014, 0.12), darkMat);
+    kbd.position.set(dx, 0.765, 0.05);
     // PC Tower Case tucked cleanly under the right side of the desk!
-    const tower = new THREE.Mesh(createRoundedBoxGeometry(0.21, 0.44, 0.42, 0.01), darkMat);
-    tower.position.set(width / 2 - 0.16, 0.22, -0.02);
-    const towerGlow = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.32, 0.015), new THREE.MeshStandardMaterial({ color: '#69c28a', emissive: '#69c28a', emissiveIntensity: 1.4 }));
-    towerGlow.position.set(width / 2 - 0.16, 0.22, 0.195);
+    const tower = new THREE.Mesh(createRoundedBoxGeometry(0.19, 0.42, 0.38, 0.01), darkMat);
+    tower.position.set(width / 2 - 0.14, 0.21, -0.02);
+    const towerGlow = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.30, 0.015), new THREE.MeshStandardMaterial({ color: '#69c28a', emissive: '#69c28a', emissiveIntensity: 1.4 }));
+    towerGlow.position.set(width / 2 - 0.14, 0.21, 0.175);
     g.add(monitor, screen, stand, kbd, tower, towerGlow);
 
-    g.add(buildErgoChair(dx, 0.36, '#3C424B'));
+    g.add(buildErgoChair(dx, 0.34, '#3C424B', hasLaptop ? 0.86 : 1.0));
   }
 
-  // Side-by-side Laptop Setup + Second Ergonomic Chair
+  // Side-by-side Laptop Setup + Second Compact Ergonomic Chair
   if (hasLaptop) {
-    const lx = -width * 0.26;
+    const lx = -width * 0.25;
     const laptop = create3DLaptop();
     laptop.position.set(lx, 0.76, -0.02);
     g.add(laptop);
-    g.add(buildErgoChair(lx, 0.36, '#5A616B'));
+    g.add(buildErgoChair(lx, 0.34, '#5A616B', 0.86));
   }
 
   return g;
 }
 
-function buildErgoChair(x, z, colorHex) {
+function buildErgoChair(x, z, colorHex, scale = 1.0) {
   const c = new THREE.Group();
   c.position.set(x, 0, z);
   const fabric = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.82 });
   const metal = new THREE.MeshStandardMaterial({ color: '#26292E', metalness: 0.7, roughness: 0.35 });
-  const seat = new THREE.Mesh(createRoundedBoxGeometry(0.44, 0.06, 0.42, 0.02), fabric);
+  const seat = new THREE.Mesh(createRoundedBoxGeometry(0.42 * scale, 0.055, 0.40 * scale, 0.02), fabric);
   seat.position.y = 0.46;
-  const back = new THREE.Mesh(createRoundedBoxGeometry(0.42, 0.48, 0.05, 0.02), fabric);
-  back.position.set(0, 0.74, 0.19);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 10), metal);
+  const back = new THREE.Mesh(createRoundedBoxGeometry(0.40 * scale, 0.46 * scale, 0.045, 0.02), fabric);
+  back.position.set(0, 0.73, 0.18 * scale);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 10), metal);
   stem.position.y = 0.22;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.04, 5), metal);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.20 * scale, 0.22 * scale, 0.04, 5), metal);
   base.position.y = 0.03;
   c.add(seat, back, stem, base);
   return c;
