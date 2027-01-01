@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A3 預售屋 3D 寫實室內設計 × IKEA 台灣全室模擬 (WebGL / Three.js)</title>
+  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- 3D WebGL Viewport -->
+    <div id="viewport-container">
+      <canvas id="webgl-canvas"></canvas>
+      <div id="labels-layer"></div>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay">
+        <div class="loader-card">
+          <div class="spinner"></div>
+          <div class="loader-title">正在建構 A3 預售屋 3D 寫實場景</div>
+          <div class="loader-sub">載入真實尺寸格局、PBR 紋理貼圖與 IKEA 台灣家具系統…</div>
+        </div>
+      </div>
+
+      <!-- Floating Blueprint Overlay -->
+      <div id="blueprint-modal" class="floating-card hidden">
+        <div class="floating-header">
+          <span>📐 原始 A3 預售屋尺寸底圖</span>
+          <button id="close-blueprint" class="icon-btn" title="關閉">✕</button>
+        </div>
+        <div class="blueprint-body">
+          <img src="assets/floorplan_a3.jpg" alt="A3 預售屋尺寸圖" />
+          <div class="blueprint-dims">
+            <span>客餐廳寬 626.5 × 深 290/250 cm</span>
+            <span>主臥 225 × 367.5 cm</span>
+            <span>次臥A(女孩) 317.5 × 222.5 cm</span>
+            <span>次臥B(男孩) 222.5 × 200 cm</span>
+            <span>玄關寬 132.5 × 總深 607.5 cm</span>
+            <span>陽台 177.5 × 245 cm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Status Pill -->
+      <div id="status-bar">
+        <span id="status-style">風格：日式無印風</span>
+        <span class="sep">|</span>
+        <span id="status-door">版本：有拉門版 (PAX 滑門)</span>
+        <span class="sep">|</span>
+        <span id="status-mat">材質：#02 HASVIK 染白橡木紋</span>
+        <span class="sep">|</span>
+        <span id="status-stage">階段：2027 現在 (5歲女孩 / 3歲男孩)</span>
+      </div>
+
+      <!-- Immersive Walkthrough HUD (visible during Walkthrough mode) -->
+      <div id="walkthrough-hud" class="hidden">
+        <div class="wt-row wt-top">
+          <div class="wt-title">
+            <span class="wt-dot"></span>
+            <strong id="wt-zone-label">實境漫遊：玄關入室</strong>
+            <small id="wt-hint">拖曳滑鼠可 360° 環視天花板燈帶與家具｜W A S D / 方向鍵自由行走</small>
+          </div>
+          <div class="wt-actions">
+            <button id="wt-mode-auto" class="wt-btn active">🎬 自動導覽</button>
+            <button id="wt-mode-free" class="wt-btn">🚶 自由行走</button>
+            <button id="wt-play-pause" class="wt-btn">⏸ 暫停</button>
+            <button id="wt-exit" class="wt-btn wt-exit-btn">✕ 退出漫遊</button>
+          </div>
+        </div>
+        <div class="wt-row wt-chapters" id="wt-chapters">
+          <button data-t="0.00" class="active">1. 玄關入室</button>
+          <button data-t="0.16">2. 客廳視角</button>
+          <button data-t="0.33">3. 餐廳與線性吊燈</button>
+          <button data-t="0.48">4. 廚房與冰箱電器</button>
+          <button data-t="0.64">5. 夫妻主臥</button>
+          <button data-t="0.80">6. 5歲女孩房</button>
+          <button data-t="0.93">7. 3歲男孩房</button>
+        </div>
+        <div class="wt-progress-wrap">
+          <input type="range" id="wt-scrubber" min="0" max="1000" value="0" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Navigation & Camera Bar -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-badge">A3</div>
+        <div>
+          <h1>預售屋 3D 寫實室內設計</h1>
+          <p>Three.js WebGL PBR × IKEA 台灣官網真實尺寸與材質</p>
+        </div>
+      </div>
+
+      <div class="camera-presets" id="camera-presets">
+        <button class="cam-btn active" data-cam="overview">全室鳥瞰</button>
+        <button class="cam-btn" data-cam="living">客廳視角</button>
+        <button class="cam-btn" data-cam="dining">餐廳廚房</button>
+        <button class="cam-btn" data-cam="master">夫妻主臥</button>
+        <button class="cam-btn" data-cam="girl">5歲女孩房</button>
+        <button class="cam-btn" data-cam="boy">3歲男孩房</button>
+        <button class="cam-btn" data-cam="entry">玄關落塵</button>
+        <button class="cam-btn" data-cam="cabinet">系統櫃特寫</button>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-walkthrough" class="action-btn walkthrough-cta" title="啟動第一人稱實境漫遊（含天花板間接照明與自動導覽）">🎬 實境漫遊</button>
+        <div class="segmented-mini" id="lighting-toggle">
+          <button class="active" data-light="day" title="日間自然採光">☀ 日間</button>
+          <button data-light="sunset" title="黃昏暖陽">🌇 黃昏</button>
+          <button data-light="night" title="夜間室內燈光">🌙 夜間</button>
+        </div>
+        <button id="btn-cutaway" class="action-btn active" title="切換牆面剖面透視">牆面透視</button>
+        <button id="btn-dims" class="action-btn active" title="顯示房間真實尺寸">尺寸標註</button>
+        <button id="btn-blueprint" class="action-btn" title="開啟原始尺寸底圖">底圖對照</button>
+        <button id="btn-info" class="action-btn active" title="顯示家具清單與規劃說明">家具清單</button>
+      </div>
+    </header>
+
+    <!-- Left Control Studio Panel -->
+    <aside id="left-panel">
+      <button id="btn-walkthrough-left" class="walkthrough-hero-btn">
+        🎬 啟動實境漫遊 Walkthrough
+        <small>開啟降板天花板＋暖光燈帶＋線性吊燈・第一人稱導覽</small>
+      </button>
+
+      <!-- Section 1: Door Mode Comparison -->
+      <section class="panel-section">
+        <div class="section-title">
+          <span>1. 門片版本對照</span>
+          <span class="badge-accent">可即時切換</span>
+        </div>
+        <div class="door-mode-grid" id="door-mode-toggle">
+          <button class="mode-card active" data-mode="sliding">
+            <strong>有拉門版</strong>
+            <small>PAX 滑門軌道・看分割線與質感</small>
+          </button>
+          <button class="mode-card" data-mode="hinged">
+            <strong>無拉門版（推開門）</strong>
+            <small>平開門＋把手・看開合與內層</small>
+          </button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>門片開合演示（檢視內部配置）</span>
+            <strong id="door-open-val">0%（關閉）</strong>
+          </div>
+          <input type="range" id="door-open-slider" min="0" max="100" value="0" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="sync-interior-mat" checked />
+          <span>側板、背板與內部層板同步套用同款材質</span>
+        </label>
+      </section>
+
+      <!-- Section 2: 10-Year Growth Timeline -->
+      <section class="panel-section">
+        <div class="section-title">
+          <span>2. 十年成長規劃模式</span>
+          <span class="badge-green">10年適用</span>
+        </div>
+        <div class="segmented-full" id="stage-toggle">
+          <button class="active" data-stage="now">2027 現在（5歲女 / 3歲男）</button>
+          <button data-stage="future">2037 十年後（15歲 / 13歲）</button>
+        </div>
+      </section>
+
+      <!-- Section 3: 12 Interior Design Styles -->
+      <section class="panel-section">
+        <div class="section-title">
+          <span>3. 室內設計風格（12 款）</span>
+          <span class="badge-muted">全室即時套用</span>
+        </div>
+        <div id="style-grid" class="style-grid"></div>
+      </section>
+
+      <!-- Section 4: 18 Numbered IKEA TW Materials & Colors -->
+      <section class="panel-section">
+        <div class="section-title">
+          <span>4. IKEA 台灣官網門板與櫃體材質</span>
+          <span class="badge-muted">18 組逐色編號</span>
+        </div>
+        <p class="section-hint">依系列與顏色逐一編號，呈現原始色調、紋理、光澤與反光效果：</p>
+        <div id="material-list" class="material-list"></div>
+      </section>
+    </aside>
+
+    <!-- Right Info & IKEA Furniture Spec Drawer -->
+    <aside id="right-panel">
+      <div class="right-header">
+        <h2 id="info-style-title">日式無印風</h2>
+        <span id="info-style-en" class="en-sub">Japanese Muji</span>
+      </div>
+      <p id="info-style-desc" class="info-desc"></p>
+
+      <div class="info-block">
+        <h3>目前套用材質與門片細節</h3>
+        <div id="info-material-detail" class="mat-detail-box"></div>
+      </div>
+
+      <div class="info-block">
+        <h3>十年成長彈性設計重點</h3>
+        <ul id="info-growth-list" class="growth-list"></ul>
+      </div>
+
+      <div class="info-block">
+        <h3>台灣 IKEA 真實家具配置清單</h3>
+        <div id="info-furniture-list" class="furniture-list"></div>
+      </div>
+
+      <div class="info-block blender-note">
+        <h3>Blender 渲染與 GLB 匯出腳本</h3>
+        <p>專案已內建 <code>blender/build_a3_ikea_scene.py</code>，可直接於 Blender Cycles 執行離線光追渲染或匯出 <code>.glb</code> 模型。</p>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="js/app.js?v=5"></script>
+</body>
+</html>
