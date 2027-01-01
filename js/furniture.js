@@ -188,11 +188,13 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     group.add(entryPax);
   }
 
-  // Living Room Full-Wall BESTÅ TV & Overhead Storage Unit (ㄇ字型頂天收納!)
-  const tvWall = createBestaTVWall(doorMat, carcassMat, handleMat);
+  // Living Room Full-Wall BESTÅ TV & Overhead Storage Unit — TV CENTER ALWAYS DEAD-ALIGNED WITH SOFA CENTER!
+  const sofaCenterZ = guestBathMode === 'builder_living_south' ? 1.05 : guestBathMode === 'relocated_hidden' ? 1.24 : 1.56;
+  const flipTowerToSouth = sofaCenterZ < 1.35; // Puts tall storage tower on South end when sofa is North so TV aligns 100% dead-center with sofa!
+  const tvWall = createBestaTVWall(doorMat, carcassMat, handleMat, sofaCenterZ, flipTowerToSouth);
   tvWall.position.set(5.96, 0, 1.45);
   tvWall.rotation.y = -Math.PI / 2;
-  tagInfo(tvWall, `客廳 BESTÅ ㄇ字型滿牆電視儲物櫃`, '寬 240 × 深 40 × 高 236 cm', '含上方 240 cm 換季吊櫃＋側邊高儲物塔');
+  tagInfo(tvWall, `客廳 BESTÅ ㄇ字型滿牆電視儲物櫃`, '寬 240 × 深 40 × 高 236 cm', '65 吋電視中心與沙發中心 100% 精準對齊・含頂排換季吊櫃與高儲物塔');
   group.add(tvWall);
 
   // ==================== 1B. LIVING NORTH WALL STORAGE & PARENTS' DUAL-PC WORKSTATION (4 OPTIONS!) ====================
@@ -277,10 +279,10 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     sofa.rotation.y = Math.PI / 2;
     tagInfo(sofa, `${styleSpec.sofaSeries}（188cm 精巧版）`, '寬 188 × 深 90 × 高 83 cm', '後方留 91 cm 寬走道・南側保留 76 cm 寬敞客衛進出動線');
   } else if (guestBathMode === 'builder_living_south') {
-    sofa.scale.set(0.80, 1, 1); // 168 cm sofa shifted North to Z=0.99 (Z=0.15..1.83 -> 75 cm wide walkway to Toy Cabinet Z=2.58!)
-    sofa.position.set(4.10, 0, 0.99);
+    sofa.scale.set(0.80, 1, 1); // 168 cm sofa centered at Z=1.05 (Z=0.21..1.89 -> 69 cm clear to Toy Cabinet Z=2.58, DEAD-ALIGNED with TV!)
+    sofa.position.set(4.10, 0, 1.05);
     sofa.rotation.y = Math.PI / 2;
-    tagInfo(sofa, `${styleSpec.sofaSeries}（168cm 精巧版）`, '寬 168 × 深 90 × 高 83 cm', '南側與玩具收納櫃之間保有 75 cm 寬敞走道・後方保有 91 cm 主走道');
+    tagInfo(sofa, `${styleSpec.sofaSeries}（168cm 精巧版）`, '寬 168 × 深 90 × 高 83 cm', '與 65 吋電視中心 100% 對齊・南側距玩具櫃 69 cm・後方 91 cm 主走道');
   } else {
     sofa.scale.set(0.92, 1, 1);
     sofa.position.set(4.10, 0, 1.56);
@@ -300,10 +302,7 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   tagInfo(rug, '客廳編織地毯（無茶几親子活動區）', '寬 205 × 深 220 cm', '沙發前淨寬 121 cm，方便兩個小孩安心遊戲');
   group.add(rug);
 
-  const lamp = createFloorLamp(styleSpec);
-  lamp.position.set(5.74, 0, 2.66);
-  tagInfo(lamp, '造型暖光立燈', '直徑 32 × 高 166 cm', '客廳角落閱讀與夜間氣氛照明（零干涉）');
-  group.add(lamp);
+  // Freestanding floor lamp removed from Entryway->Living walkway so the 97 cm entrance is 100% unobstructed!
 
   // Plant placed cleanly on Balcony (removed from living/dining walkway so zero obstruction!)
 
@@ -1779,8 +1778,9 @@ function createSystemWardrobe({ width, depth, height, doorMode, matSpec, doorMat
   return g;
 }
 
-function createBestaTVWall(doorMat, carcassMat, handleMat) {
+function createBestaTVWall(doorMat, carcassMat, handleMat, sofaCenterZ = 1.56, flipTowerToSouth = false) {
   const g = new THREE.Group();
+  // Low TV console spans local X: -1.20..+1.20 -> world Z: 0.25..2.65
   const lowBody = new THREE.Mesh(createRoundedBoxGeometry(2.40, 0.40, 0.40, 0.008), carcassMat);
   lowBody.position.set(0, 0.25, 0);
   lowBody.castShadow = true; lowBody.receiveShadow = true;
@@ -1797,29 +1797,35 @@ function createBestaTVWall(doorMat, carcassMat, handleMat) {
     g.add(f);
   }
 
+  // Note: tvWall is at world Z=1.45 with rotation.y = -Math.PI/2 -> local +X maps to world +Z (South), local -X maps to world -Z (North)!
+  const towerLocalX = flipTowerToSouth ? 0.90 : -0.90;
+  const overheadLocalX = flipTowerToSouth ? -0.30 : 0.30;
+  // Exact local X so the 65" TV is 100% DEAD-CENTER with the Sofa (world Z = 1.45 + tvLocalX === sofaCenterZ)!
+  const tvLocalX = THREE.MathUtils.clamp(sofaCenterZ - 1.45, -0.42, 0.42);
+
   const tower = new THREE.Mesh(createRoundedBoxGeometry(0.60, 2.32, 0.40, 0.008), carcassMat);
-  tower.position.set(-0.90, 1.16, 0);
+  tower.position.set(towerLocalX, 1.16, 0);
   const tDoor = new THREE.Mesh(createRoundedBoxGeometry(0.58, 2.28, 0.02, 0.004), doorMat);
-  tDoor.position.set(-0.90, 1.16, 0.21);
+  tDoor.position.set(towerLocalX, 1.16, 0.21);
   const tHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.20, 10), handleMat);
-  tHandle.position.set(-0.66, 1.16, 0.23);
+  tHandle.position.set(towerLocalX + (flipTowerToSouth ? -0.24 : 0.24), 1.16, 0.23);
   g.add(tower, tDoor, tHandle);
 
-  // Overhead Wall-Mounted Storage Cabinets above TV (180 x 36 x 50 cm -> huge extra seasonal storage!)
+  // Overhead Wall-Mounted Storage Cabinets above TV (180 x 36 x 50 cm)
   const overheadBody = new THREE.Mesh(createRoundedBoxGeometry(1.80, 0.48, 0.36, 0.008), carcassMat);
-  overheadBody.position.set(0.30, 2.08, -0.02);
+  overheadBody.position.set(overheadLocalX, 2.08, -0.02);
   overheadBody.castShadow = true;
   g.add(overheadBody);
   for (let i = 0; i < 3; i++) {
     const od = new THREE.Mesh(createRoundedBoxGeometry(0.585, 0.46, 0.02, 0.004), doorMat);
-    od.position.set(-0.30 + i * 0.60, 2.08, 0.17);
+    od.position.set(overheadLocalX - 0.60 + i * 0.60, 2.08, 0.17);
     g.add(od);
   }
 
   const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.82, 0.025), new THREE.MeshStandardMaterial({ color: '#14161A', roughness: 0.22, metalness: 0.6 }));
-  tvFrame.position.set(0.32, 1.22, -0.15);
+  tvFrame.position.set(tvLocalX, 1.22, -0.15);
   const tvScreen = new THREE.Mesh(new THREE.BoxGeometry(1.41, 0.79, 0.008), new THREE.MeshPhysicalMaterial({ color: '#1B222C', roughness: 0.04, clearcoat: 1.0 }));
-  tvScreen.position.set(0.32, 1.22, -0.135);
+  tvScreen.position.set(tvLocalX, 1.22, -0.135);
   g.add(tvFrame, tvScreen);
   return g;
 }

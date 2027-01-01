@@ -8,9 +8,9 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=23';
-import { createArchitecture } from './architecture.js?v=23';
-import { createApartmentFurniture } from './furniture.js?v=25';
+import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=26';
+import { createArchitecture } from './architecture.js?v=26';
+import { createApartmentFurniture } from './furniture.js?v=26';
 
 const isMobileViewport = () => window.innerWidth <= 960;
 

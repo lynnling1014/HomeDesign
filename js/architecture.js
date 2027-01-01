@@ -352,7 +352,7 @@ export function createArchitecture(styleSpec, cutaway = true, guestBathMode = 'b
 
   // ==================== 3B. STYLE-SPECIFIC ARCHITECTURAL DESIGN STRUCTURES ====================
   // Genuine spatial & architectural differences across styles (NOT just color swaps!)
-  group.add(buildStyleArchitectureFeatures(styleSpec, wallH));
+  group.add(buildStyleArchitectureFeatures(styleSpec, wallH, guestBathMode));
 
   // ==================== 4. BUILT-IN KITCHEN & BATHROOMS ====================
   group.add(buildKitchenUnit());
@@ -503,10 +503,11 @@ function buildArchitecturalCeiling(styleSpec) {
  * - Modern Luxury: Floating Backlit Marble TV Slab (懸浮發光大理石電視牆) + Smoked-Glass Wine Display Niche
  * - Botanical Fresh: Overhead Suspended Wooden Plant Trellis + Living Green Wall Frame
  */
-function buildStyleArchitectureFeatures(styleSpec, wallH) {
+function buildStyleArchitectureFeatures(styleSpec, wallH, guestBathMode = 'builder_east_full') {
   const g = new THREE.Group();
   g.name = 'Style_Architecture_Features';
   const id = styleSpec.id;
+  const isBuilderDoor = guestBathMode.startsWith('builder_');
 
   const oakMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_med', 1, 2), roughness: 0.44 });
   const whiteTrimMat = new THREE.MeshStandardMaterial({ color: '#F6F4EF', roughness: 0.38 });
@@ -517,8 +518,9 @@ function buildStyleArchitectureFeatures(styleSpec, wallH) {
     color: '#E6F0F5', transparent: true, opacity: 0.52, roughness: 0.22, clearcoat: 0.8
   });
 
-  if (['japanese_muji', 'taiwan_modern_wood', 'wabi_sabi'].includes(id)) {
-    // 1. Compact Fluted-Glass & Oak Entryway Screen (44 cm wide, X=4.94..5.38 -> leaves 88.5 cm wide entryway passage!)
+  if (['japanese_muji', 'taiwan_modern_wood', 'wabi_sabi'].includes(id) && !isBuilderDoor) {
+    // 1. Compact Fluted-Glass & Oak Entryway Screen ONLY when East wall is empty (relocated door modes -> leaves 88.5 cm wide entryway!).
+    //    Omitted in builder_* modes where East shoe cabinet sits at X=5.91..6.26 so Entryway stays a full 97 cm wide!
     const screen = new THREE.Group();
     screen.position.set(5.16, 0, 2.92);
     const frameH = Math.min(wallH, 2.38);
