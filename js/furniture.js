@@ -146,10 +146,11 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     group.add(entryFortuneEast);
 
     if (guestBathMode === 'builder_living_south') {
-      // Trimmed cleanly to 110 cm (X=3.75..4.85) so it NEVER blocks the 91 cm walkway between Sofa and Island!
+      // Positioned cleanly on solid Guest Bath North Wall (X=3.78..4.82, Z=2.58..2.90) -> 100% clear of Entryway (X=4.94..5.91)!
+      // With Sofa shifted North (Z=0.15..1.83), leaves a full 75 cm wide walkway between Sofa & Toy Storage Cabinet!
       const southStorage = createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec);
       southStorage.position.set(4.30, 0, 2.74);
-      tagInfo(southStorage, '建商原位③紅利：客廳南牆收納矮櫃', '寬 110 × 深 34 × 高 84 cm', '位於沙發南側牆面，左側留出 101 cm 寬敞過道不擋路');
+      tagInfo(southStorage, '建商原位③紅利：客廳南牆玩具收納矮櫃', '寬 104 × 深 32 × 高 84 cm', '位於客衛實牆南側・與沙發間留出 75 cm 寬走道・不擋玄關 97 cm 入口');
       group.add(southStorage);
     }
   } else if (guestBathMode === 'builder_east_stagger') {
@@ -276,10 +277,10 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     sofa.rotation.y = Math.PI / 2;
     tagInfo(sofa, `${styleSpec.sofaSeries}（188cm 精巧版）`, '寬 188 × 深 90 × 高 83 cm', '後方留 91 cm 寬走道・南側保留 76 cm 寬敞客衛進出動線');
   } else if (guestBathMode === 'builder_living_south') {
-    sofa.scale.set(0.88, 1, 1);
-    sofa.position.set(4.10, 0, 1.38);
+    sofa.scale.set(0.80, 1, 1); // 168 cm sofa shifted North to Z=0.99 (Z=0.15..1.83 -> 75 cm wide walkway to Toy Cabinet Z=2.58!)
+    sofa.position.set(4.10, 0, 0.99);
     sofa.rotation.y = Math.PI / 2;
-    tagInfo(sofa, `${styleSpec.sofaSeries}（185cm 客廳版）`, '寬 185 × 深 90 × 高 83 cm', '後方留 91 cm 主走道・前方不放茶几・南牆設 110 cm 收納矮櫃');
+    tagInfo(sofa, `${styleSpec.sofaSeries}（168cm 精巧版）`, '寬 168 × 深 90 × 高 83 cm', '南側與玩具收納櫃之間保有 75 cm 寬敞走道・後方保有 91 cm 主走道');
   } else {
     sofa.scale.set(0.92, 1, 1);
     sofa.position.set(4.10, 0, 1.56);
@@ -570,7 +571,7 @@ function buildErgoChair(x, z, colorHex, scale = 1.0) {
  */
 function createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec) {
   const g = new THREE.Group();
-  const w = 1.10, d = 0.34, h = 0.84;
+  const w = 1.04, d = 0.32, h = 0.84;
   addContactShadow(g, w + 0.08, d + 0.08);
   const topMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 1), roughness: 0.40 });
   const body = new THREE.Mesh(createRoundedBoxGeometry(w, h - 0.04, d, 0.008), carcassMat);
@@ -580,10 +581,10 @@ function createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec) {
   top.position.y = h - 0.018;
   g.add(body, top);
   for (let i = 0; i < 3; i++) {
-    const f = new THREE.Mesh(createRoundedBoxGeometry(0.355, h - 0.08, 0.02, 0.004), doorMat);
-    f.position.set(-0.36 + i * 0.36, (h - 0.04) / 2, -d / 2 - 0.006);
+    const f = new THREE.Mesh(createRoundedBoxGeometry(0.335, h - 0.08, 0.02, 0.004), doorMat);
+    f.position.set(-0.34 + i * 0.34, (h - 0.04) / 2, -d / 2 - 0.006);
     const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.14, 0.022), handleMat);
-    hdl.position.set(-0.36 + i * 0.36 + 0.12, h - 0.22, -d / 2 - 0.02);
+    hdl.position.set(-0.34 + i * 0.34 + 0.11, h - 0.22, -d / 2 - 0.02);
     g.add(f, hdl);
   }
   return g;

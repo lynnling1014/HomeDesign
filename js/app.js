@@ -10,7 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=23';
 import { createArchitecture } from './architecture.js?v=23';
-import { createApartmentFurniture } from './furniture.js?v=24';
+import { createApartmentFurniture } from './furniture.js?v=25';
 
 const isMobileViewport = () => window.innerWidth <= 960;
 
