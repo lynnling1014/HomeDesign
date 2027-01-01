@@ -8,9 +8,9 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=18';
-import { createArchitecture } from './architecture.js?v=18';
-import { createApartmentFurniture } from './furniture.js?v=22';
+import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=23';
+import { createArchitecture } from './architecture.js?v=23';
+import { createApartmentFurniture } from './furniture.js?v=23';
 
 const isMobileViewport = () => window.innerWidth <= 960;
 
@@ -21,7 +21,7 @@ const state = {
   doorMode: 'sliding',     // 'sliding' (有拉門版) | 'hinged' (無拉門/推開門版)
   diningLayout: 'island_dining', // 'island_dining' | 'bar_island' | 'study_island' | 'standard_table'
   pcLayout: 'desk_master_vanity', // 'desk_living_island' | 'desk_dual_wall' | 'desk_master_laptop' | 'desk_master_vanity' | 'desk_boyroom_study'
-  guestBathMode: 'builder_hidden', // 'builder_hidden' (建商原位+隱藏門+76cm走道) | 'standard_door'
+  guestBathMode: 'builder_east_full', // 'builder_east_full' | 'builder_east_stagger' | 'builder_living_south' | 'relocated_hidden' | 'relocated_standard'
   doorOpenRatio: 0,        // 0..1
   syncInteriorMat: true,
   stage: 'now',            // 'now' (2027) | 'future' (2037)

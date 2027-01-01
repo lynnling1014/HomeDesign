@@ -8,7 +8,7 @@ import { buildFloorMaterial, getArtworkTexture, getPatternTexture, getWoodTextur
  * draped curtains, range hood & LED backsplash, backlit bath mirrors, and
  * collision-checked room doors with realistic hinges & open clearance.
  */
-export function createArchitecture(styleSpec, cutaway = true, guestBathMode = 'builder_hidden') {
+export function createArchitecture(styleSpec, cutaway = true, guestBathMode = 'builder_east_full') {
   const group = new THREE.Group();
   group.name = 'A3_Architecture';
 
@@ -213,29 +213,46 @@ export function createArchitecture(styleSpec, cutaway = true, guestBathMode = 'b
   // Add Style-Specific 3D Architectural Feature Wall (Wood Slats or European Wainscoting) on Living Room East Wall
   group.add(buildFeatureWallDecor(styleSpec, wallH));
 
-  // Entryway South Wall (Front Door hinges on Right X=6.18, swings North-West inward!)
+  // Entryway South Wall & West Wall (with Builder-Original Guest Bath Door on East Wall of Guest Bath X=4.94, Z=3.04..3.76!)
+  const isBuilderOriginalDoor = guestBathMode.startsWith('builder_');
   addWall(4.94, 6.075, 5.23, 6.075, wallH);
-  addRoomDoorAtHinge(6.18, 6.075, 0.95, Math.PI, -0.58); // Swings inward into Entryway (Z: 5.12..6.075)
-  addWall(4.94, 2.90, 4.94, 6.075, wallH);
+  addRoomDoorAtHinge(6.18, 6.075, 0.95, Math.PI, -0.58); // Front Door swings inward into Entryway (Z: 5.125..6.075)
 
-  // Guest Bathroom Perimeter (230 x 149 cm — Builder Original Door Position at X=4.10..4.82, Z=2.96!)
-  addWall(2.52, 2.96, 4.10, 2.96, wallH);
-  if (guestBathMode === 'builder_hidden') {
-    // Builder original door position disguised with a flush oak-slat Hidden Door (隱藏門) wall!
-    const hiddenMat = new THREE.MeshStandardMaterial({
-      map: getWoodTexture(styleSpec.diningColor, 'wood_med', 1, 2),
-      roughness: 0.44
-    });
-    // Flush hidden door leaf closed/slightly ajar (0.18 rad) with vertical decorative slats across full Guest Bath north wall (X=2.52..4.94)
-    addRoomDoorAtHinge(4.82, 2.96, 0.72, Math.PI, 0.16);
-    for (let sx = 2.60; sx <= 4.86; sx += 0.085) {
-      const isDoorZone = sx >= 4.10 && sx <= 4.82;
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.036, isDoorZone ? 2.12 : wallH - 0.10, 0.022), hiddenMat);
-      slat.position.set(sx, isDoorZone ? 1.06 : wallH / 2 + 0.02, 2.89);
-      group.add(slat);
+  if (isBuilderOriginalDoor) {
+    // Builder Original Blueprint: Guest Bath Door is on the Entryway West Wall (X=4.94, Z=3.04..3.76) swinging West into Guest Bath!
+    addWall(4.94, 2.90, 4.94, 3.04, wallH);
+    addRoomDoorAtHinge(4.94, 3.04, 0.72, -Math.PI / 2, -0.58); // Swings West into Guest Bath (100% faithful to A3 blueprint!)
+    addWall(4.94, 3.76, 4.94, 6.075, wallH);
+
+    // Optional flush oak-slat Hidden Door disguise on Entryway West Wall for builder_east_full & builder_living_south
+    if (guestBathMode === 'builder_east_full' || guestBathMode === 'builder_living_south') {
+      const hiddenMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_med', 1, 2), roughness: 0.44 });
+      for (let sz = 3.04; sz <= 4.46; sz += 0.085) {
+        const isDoor = sz >= 3.04 && sz <= 3.76;
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.02, isDoor ? 2.12 : wallH - 0.10, 0.036), hiddenMat);
+        slat.position.set(5.01, isDoor ? 1.06 : wallH / 2 + 0.02, sz);
+        group.add(slat);
+      }
     }
+
+    // Guest Bath North Wall is now a SOLID CONTINUOUS WALL (X=2.52..4.94, Z=2.96) — NO toilet door facing the living room!
+    addWall(2.52, 2.96, 4.94, 2.96, wallH);
   } else {
-    addRoomDoorAtHinge(4.82, 2.96, 0.72, Math.PI, 0.62); // Standard visible hinged door swinging South into Guest Bath
+    // Relocated Door Options: Entryway West Wall is solid, Guest Bath Door relocated to North Wall (X=4.10..4.82, Z=2.96)
+    addWall(4.94, 2.90, 4.94, 6.075, wallH);
+    addWall(2.52, 2.96, 4.10, 2.96, wallH);
+    if (guestBathMode === 'relocated_hidden') {
+      const hiddenMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_med', 1, 2), roughness: 0.44 });
+      addRoomDoorAtHinge(4.82, 2.96, 0.72, Math.PI, 0.16);
+      for (let sx = 2.60; sx <= 4.86; sx += 0.085) {
+        const isDoorZone = sx >= 4.10 && sx <= 4.82;
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.036, isDoorZone ? 2.12 : wallH - 0.10, 0.022), hiddenMat);
+        slat.position.set(sx, isDoorZone ? 1.06 : wallH / 2 + 0.02, 2.89);
+        group.add(slat);
+      }
+    } else {
+      addRoomDoorAtHinge(4.82, 2.96, 0.72, Math.PI, 0.62);
+    }
   }
   addWall(2.52, 2.96, 2.52, 4.51, wallH);
   addWall(2.52, 4.51, 4.94, 4.51, wallH);

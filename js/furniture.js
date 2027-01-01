@@ -56,7 +56,7 @@ function tagInfo(obj, name, dim, detail) {
  * - Every piece tagged with userData.furnInfo for live mouse-hover dimension tooltips!
  */
 export function createApartmentFurniture(styleSpec, matSpec, options) {
-  const { doorMode, syncInteriorMat, stage, diningLayout = 'island_dining', pcLayout = 'desk_living_island', guestBathMode = 'builder_hidden' } = options;
+  const { doorMode, syncInteriorMat, stage, diningLayout = 'island_dining', pcLayout = 'desk_master_vanity', guestBathMode = 'builder_east_full' } = options;
   const group = new THREE.Group();
   group.name = 'IKEA_Furniture';
   const animatableDoors = [];
@@ -124,22 +124,67 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   tagInfo(boyPax, `3歲男孩房 SMÅSTAD / PAX 衣櫃`, '寬 100 × 深 50 × 高 201 cm', '位於房門北側 8 cm，不影響開門');
   group.add(boyPax);
 
-  // Entryway Section 1 (Z: 2.98..3.88): Entryway Drawer Console + Illuminated Fortune/Wealth Display Niche (招財造景平台)
-  const entryFortuneConsole = createEntrywayFortuneConsole(doorMat, carcassMat, handleMat, styleSpec);
-  entryFortuneConsole.position.set(5.125, 0, 3.43);
-  entryFortuneConsole.rotation.y = Math.PI / 2; // Faces East into 96.5 cm Entryway corridor
-  tagInfo(entryFortuneConsole, '玄關抽屜櫃＋發光招財造景平台', '寬 90 × 深 35 × 高 224 cm（平台高 88 cm）', '下層 3 格玄關抽屜（鑰匙／小物）＋中段暖光招財聚寶盆＆發財樹造景＋上層吊櫃');
-  group.add(entryFortuneConsole);
+  // ==================== 1C. ENTRYWAY CABINETS (ADAPTS TO BUILDER-ORIGINAL ENTRYWAY BATH DOOR vs RELOCATED DOOR!) ====================
+  const isBuilderDoor = guestBathMode.startsWith('builder_');
+  if (guestBathMode === 'builder_east_full' || guestBathMode === 'builder_living_south') {
+    // Builder Original ① & ③: Guest Bath door is on Entryway West Wall (Z=3.04..3.76) ->
+    // Place full 210 cm continuous Shoe Cabinet (North) + Fortune Drawer Console (South) along EAST wall (X=5.91..6.26)!
+    // Keeps a straight 97 cm wide corridor & 6.5 cm clear North of Front Door (Z=5.125)!
+    const entryPaxEast = createSystemWardrobe({
+      width: 1.20, depth: 0.35, height: 2.24,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    entryPaxEast.position.set(6.08, 0, 3.58);
+    entryPaxEast.rotation.y = -Math.PI / 2;
+    tagInfo(entryPaxEast, `建商原位：玄關東牆 PAX 頂天鞋衣櫃 (${doorMode === 'sliding' ? '滑門' : '推開門'})`, '寬 120 × 深 35 × 高 224 cm', '約可放 40～46 雙鞋・客衛門維持建商原位在西牆・走道寬 97 cm');
+    group.add(entryPaxEast);
 
-  // Entryway Section 2 (Z: 3.90..4.76): PAX Shallow Shoe & Coat Cabinet
-  const entryPax = createSystemWardrobe({
-    width: 0.86, depth: 0.35, height: 2.24,
-    doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
-  });
-  entryPax.position.set(5.125, 0, 4.33);
-  entryPax.rotation.y = Math.PI / 2;
-  tagInfo(entryPax, `玄關 PAX 淺款鞋衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, '寬 86 × 深 35 × 高 224 cm', '約可放 34～40 雙鞋（含抽屜櫃區上層吊櫃，玄關總計可放 40+ 雙）');
-  group.add(entryPax);
+    const entryFortuneEast = createEntrywayFortuneConsole(doorMat, carcassMat, handleMat, styleSpec);
+    entryFortuneEast.position.set(6.08, 0, 4.62);
+    entryFortuneEast.rotation.y = -Math.PI / 2;
+    tagInfo(entryFortuneEast, '建商原位：玄關東牆抽屜櫃＋發光招財造景平台', '寬 90 × 深 35 × 高 224 cm', '進門右手邊第一眼財位端景・3 層抽屜＋聚寶盆＆發財樹・避開大門迴旋');
+    group.add(entryFortuneEast);
+
+    if (guestBathMode === 'builder_living_south') {
+      const southStorage = createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec);
+      southStorage.position.set(3.85, 0, 2.74);
+      tagInfo(southStorage, '建商原位③紅利：客廳南牆滿櫃收納矮櫃', '寬 160 × 深 34 × 高 86 cm', '因客衛門維持在玄關側，客衛北牆成完整實牆，新增海量玩具與雜物收納');
+      group.add(southStorage);
+    }
+  } else if (guestBathMode === 'builder_east_stagger') {
+    // Builder Original ②: Staggered Dual-Side Entryway (zero overlap -> keeps 96.5 cm clear corridor throughout!)
+    const entryPaxStag = createSystemWardrobe({
+      width: 1.22, depth: 0.35, height: 2.24,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    entryPaxStag.position.set(6.08, 0, 3.59);
+    entryPaxStag.rotation.y = -Math.PI / 2;
+    tagInfo(entryPaxStag, `建商原位②：北東側 PAX 鞋衣櫃 (${doorMode === 'sliding' ? '滑門' : '推開門'})`, '寬 122 × 深 35 × 高 224 cm', '與客衛門保持 97 cm 寬敞通道・可放 40～48 雙鞋');
+    group.add(entryPaxStag);
+
+    const entryFortuneStag = createEntrywayFortuneConsole(doorMat, carcassMat, handleMat, styleSpec);
+    entryFortuneStag.scale.set(0.95, 1, 1);
+    entryFortuneStag.position.set(5.125, 0, 4.63);
+    entryFortuneStag.rotation.y = Math.PI / 2;
+    tagInfo(entryFortuneStag, '建商原位②：南西側抽屜櫃＋招財造景平台', '寬 86 × 深 35 × 高 224 cm', '與東牆鞋櫃錯位擺放，全段走道維持 96.5 cm 零擠壓');
+    group.add(entryFortuneStag);
+  } else {
+    // Relocated Guest Bath Door Options (Door moved to North Wall -> full West Entryway wall available!)
+    const entryFortuneConsole = createEntrywayFortuneConsole(doorMat, carcassMat, handleMat, styleSpec);
+    entryFortuneConsole.position.set(5.125, 0, 3.43);
+    entryFortuneConsole.rotation.y = Math.PI / 2;
+    tagInfo(entryFortuneConsole, '玄關抽屜櫃＋發光招財造景平台', '寬 90 × 深 35 × 高 224 cm（平台高 88 cm）', '下層 3 格玄關抽屜（鑰匙／小物）＋中段暖光招財聚寶盆＆發財樹造景＋上層吊櫃');
+    group.add(entryFortuneConsole);
+
+    const entryPax = createSystemWardrobe({
+      width: 0.86, depth: 0.35, height: 2.24,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    entryPax.position.set(5.125, 0, 4.33);
+    entryPax.rotation.y = Math.PI / 2;
+    tagInfo(entryPax, `玄關 PAX 淺款鞋衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, '寬 86 × 深 35 × 高 224 cm', '約可放 34～40 雙鞋（含抽屜櫃區上層吊櫃，玄關總計可放 40+ 雙）');
+    group.add(entryPax);
+  }
 
   // Living Room Full-Wall BESTÅ TV & Overhead Storage Unit (ㄇ字型頂天收納!)
   const tvWall = createBestaTVWall(doorMat, carcassMat, handleMat);
@@ -223,18 +268,21 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   group.add(fridge);
 
   // ==================== 3. LIVING ROOM (NO COFFEE TABLE -> 136 CM WIDE OPEN PLAY & FAMILY ZONE!) ====================
-  // When keeping Builder's Original Guest Bath Door (Z=2.96) with Hidden Door layout:
-  // Sofa uses compact 188 cm width shifted North to Z=1.24 -> leaves a generous 76 cm clear entry aisle to Guest Bath!
   const sofa = createStyledSofa(styleSpec);
-  if (guestBathMode === 'builder_hidden') {
-    sofa.scale.set(0.89, 1, 1); // 188 cm compact 3-seat sofa
+  if (guestBathMode === 'relocated_hidden') {
+    sofa.scale.set(0.89, 1, 1);
     sofa.position.set(3.95, 0, 1.24);
     sofa.rotation.y = Math.PI / 2;
-    tagInfo(sofa, `${styleSpec.sofaSeries}（188cm 精巧版）`, '寬 188 × 深 90 × 高 83 cm', '配合建商原客衛門位，南側完整保留 76 cm 寬敞客衛進出動線');
+    tagInfo(sofa, `${styleSpec.sofaSeries}（188cm 精巧版）`, '寬 188 × 深 90 × 高 83 cm', '配合北側隱藏客衛門，南側保留 76 cm 寬敞客衛進出動線');
+  } else if (guestBathMode === 'builder_living_south') {
+    sofa.scale.set(0.92, 1, 1);
+    sofa.position.set(3.95, 0, 1.38);
+    sofa.rotation.y = Math.PI / 2;
+    tagInfo(sofa, `${styleSpec.sofaSeries}（194cm 客廳版）`, '寬 194 × 深 90 × 高 83 cm', '前方不放茶几・南牆新增 160 cm 玩具收納矮櫃');
   } else {
     sofa.position.set(3.95, 0, 1.54);
     sofa.rotation.y = Math.PI / 2;
-    tagInfo(sofa, styleSpec.sofaSeries, '寬 210 × 深 90 × 高 83 cm', '前方不放茶几，保留 136 cm 寬敞親子活動地毯區（距客衛門 37 cm）');
+    tagInfo(sofa, styleSpec.sofaSeries, '寬 210 × 深 90 × 高 83 cm', isBuilderDoor ? '客衛門在玄關側，客廳完整享有 210 cm 大沙發與 136 cm 親子活動區' : '前方不放茶几，保留 136 cm 寬敞親子活動地毯區');
   }
   group.add(sofa);
 
@@ -341,14 +389,17 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   }
 
   // ==================== 7. ENTRYWAY BENCH & BALCONY ====================
-  const bench = new THREE.Mesh(
-    createRoundedBoxGeometry(0.32, 0.42, 0.34, 0.025),
-    new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 1), roughness: 0.42 })
-  );
-  bench.position.set(5.12, 0.21, 4.94);
-  bench.castShadow = true;
-  tagInfo(bench, '玄關穿鞋椅（可兼收納凳）', '寬 32 × 深 34 × 高 42 cm', '緊貼鞋櫃南側，避開大門 95 cm 迴旋弧線，保留 96.5 cm 走道');
-  group.add(bench);
+  // Entryway Shoe Bench (shown in Relocated Door modes; omitted in Builder-Original modes to preserve full 97 cm straight corridor!)
+  if (!isBuilderDoor) {
+    const bench = new THREE.Mesh(
+      createRoundedBoxGeometry(0.32, 0.42, 0.34, 0.025),
+      new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 1), roughness: 0.42 })
+    );
+    bench.position.set(5.12, 0.21, 4.94);
+    bench.castShadow = true;
+    tagInfo(bench, '玄關穿鞋椅（可兼收納凳）', '寬 32 × 深 34 × 高 42 cm', '緊貼鞋櫃南側，保留 96.5 cm 走道且避開大門 95 cm 迴旋區');
+    group.add(bench);
+  }
 
   const washer = new THREE.Mesh(
     createRoundedBoxGeometry(0.62, 0.85, 0.62, 0.02),
@@ -513,6 +564,30 @@ function buildErgoChair(x, z, colorHex, scale = 1.0) {
   base.position.y = 0.03;
   c.add(seat, back, stem, base);
   return c;
+}
+
+/**
+ * Builder Original Design ③ Bonus: Living Room South Wall Low Toy & Utility Storage Sideboard (160x34x86 cm)
+ */
+function createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec) {
+  const g = new THREE.Group();
+  const w = 1.60, d = 0.34, h = 0.84;
+  addContactShadow(g, w + 0.08, d + 0.08);
+  const topMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 1), roughness: 0.40 });
+  const body = new THREE.Mesh(createRoundedBoxGeometry(w, h - 0.04, d, 0.008), carcassMat);
+  body.position.y = (h - 0.04) / 2;
+  body.castShadow = true;
+  const top = new THREE.Mesh(createRoundedBoxGeometry(w + 0.02, 0.036, d + 0.02, 0.008), topMat);
+  top.position.y = h - 0.018;
+  g.add(body, top);
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(createRoundedBoxGeometry(0.385, h - 0.08, 0.02, 0.004), doorMat);
+    f.position.set(-0.60 + i * 0.40, (h - 0.04) / 2, -d / 2 - 0.006);
+    const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.14, 0.022), handleMat);
+    hdl.position.set(-0.60 + i * 0.40 + (i % 2 === 0 ? 0.14 : -0.14), h - 0.22, -d / 2 - 0.02);
+    g.add(f, hdl);
+  }
+  return g;
 }
 
 /**
