@@ -10,7 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=26';
 import { createArchitecture } from './architecture.js?v=26';
-import { createApartmentFurniture } from './furniture.js?v=26';
+import { createApartmentFurniture } from './furniture.js?v=28';
 
 const isMobileViewport = () => window.innerWidth <= 960;
 
@@ -327,7 +327,7 @@ function toggleBlenderGlbMode(btn) {
   if (state.useBlenderGlb && !blenderGroup) {
     const loader = new GLTFLoader();
     loader.load(
-      'assets/a3_cycles_scene.glb?v=27',
+      'assets/a3_cycles_scene.glb?v=28',
       gltf => {
         blenderGroup = gltf.scene;
         blenderGroup.traverse(obj => {
@@ -1065,8 +1065,8 @@ function updateHybridPhotorealOverlay(t) {
   } else if (t >= 0.62 && t <= 0.76) {
     isMaster = true;
     match = state.doorMode === 'sliding'
-      ? { src: 'renders/cycles_06_master_sliding.png?v=27', label: 'Blender Cycles A3 夫妻主臥｜有拉門版＋76cm LED 發光化妝兼筆電桌' }
-      : { src: 'renders/cycles_07_master_hinged.png?v=27', label: 'Blender Cycles A3 夫妻主臥｜無拉門版（推開門開啟・同機位像素對齊）' };
+      ? { src: 'renders/cycles_06_master_sliding.png?v=28', label: 'Blender Cycles A3 夫妻主臥｜150cm 雙人滿寬 PAX 大衣櫃（有拉門版）' }
+      : { src: 'renders/cycles_07_master_hinged.png?v=28', label: 'Blender Cycles A3 夫妻主臥｜150cm 雙人滿寬 PAX 大衣櫃（推開門開啟）' };
   } else if (t >= 0.79 && t <= 0.89) {
     match = { src: 'renders/cycles_08_girl_room.png?v=27', label: 'Blender Cycles A3 5歲女孩房｜10年成長配置（SLÄKT＋MICKE＋SMÅSTAD）' };
   } else if (t >= 0.91 && t <= 1.00) {

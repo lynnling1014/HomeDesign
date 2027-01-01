@@ -366,44 +366,56 @@ def build_finalized_a3():
     for pz in (0.90, 2.22):
         add_sphere(f"Sofa_Pillow_{pz}", 3.98, 0.60, pz, 0.08, 0.17, 0.18, pillow_accent)
 
-    # ==================== 7. MASTER BEDROOM (76 cm LED VANITY+LAPTOP + 80 cm PAX SLIDING/HINGED) ====================
-    add_box("Master_BedFrame", 4.00, 0.14, -2.76, 1.56, 0.24, 2.04, oak_panel, bevel=0.015)
-    add_box("Master_Headboard", 4.00, 0.62, -3.75, 1.62, 0.88, 0.06, oak_panel, bevel=0.012)
-    add_box("Master_Mattress", 4.00, 0.35, -2.74, 1.50, 0.22, 1.94, bedding_white, bevel=0.045)
-    add_box("Master_Duvet", 4.00, 0.44, -2.44, 1.54, 0.12, 1.30, sofa_fabric, bevel=0.045)
-    add_sphere("Master_PillowL", 3.64, 0.50, -3.42, 0.30, 0.11, 0.20, bedding_white)
-    add_sphere("Master_PillowR", 4.36, 0.50, -3.42, 0.30, 0.11, 0.20, bedding_white)
-    add_box("Master_Nightstand", 2.84, 0.24, -3.54, 0.40, 0.46, 0.38, oak_panel, bevel=0.012)
-    add_cyl("Master_LampShade", 2.84, 0.66, -3.54, 0.10, 0.16, led_warm)
+    # ==================== 7. MASTER BEDROOM (150 cm FULL 2-PERSON PAX + 65 cm WINDOW LED VANITY/LAPTOP) ====================
+    add_box("Master_BedFrame", 4.04, 0.14, -2.76, 1.56, 0.24, 2.04, oak_panel, bevel=0.015)
+    add_box("Master_Headboard", 4.04, 0.62, -3.75, 1.62, 0.88, 0.06, oak_panel, bevel=0.012)
+    add_box("Master_Mattress", 4.04, 0.35, -2.74, 1.50, 0.22, 1.94, bedding_white, bevel=0.045)
+    add_box("Master_Duvet", 4.04, 0.44, -2.44, 1.54, 0.12, 1.30, sofa_fabric, bevel=0.045)
+    add_sphere("Master_PillowL", 3.68, 0.50, -3.42, 0.30, 0.11, 0.20, bedding_white)
+    add_sphere("Master_PillowR", 4.40, 0.50, -3.42, 0.30, 0.11, 0.20, bedding_white)
 
-    # Master South-West: 76 cm Integrated LED Vanity + Laptop Desk (X=3.00, Z=-0.36)
-    add_box("Vanity_Back", 3.00, 1.16, -0.13, 0.76, 2.32, 0.02, oak_door)
-    add_box("Vanity_Top", 3.00, 0.74, -0.36, 0.76, 0.036, 0.48, oak_panel, bevel=0.008)
-    add_box("Vanity_Drawer", 3.00, 0.66, -0.36, 0.74, 0.11, 0.44, oak_door, bevel=0.005)
-    add_box("Vanity_Overhead", 3.00, 1.97, -0.36, 0.76, 0.70, 0.48, oak_door, bevel=0.005)
-    # Glowing Round LED Makeup Mirror + Silver Laptop + Velvet Gold Stool
-    add_cyl("Vanity_MirrorLED", 3.04, 1.18, -0.15, 0.24, 0.015, led_warm, rot_x=math.pi / 2)
-    add_cyl("Vanity_MirrorGlass", 3.04, 1.18, -0.16, 0.22, 0.012, mirror_mat, rot_x=math.pi / 2)
-    add_box("Vanity_LaptopBase", 2.86, 0.765, -0.38, 0.32, 0.012, 0.22, metal_alum)
-    add_box("Vanity_LaptopLid", 2.86, 0.87, -0.27, 0.32, 0.20, 0.01, screen_glow)
-    add_cyl("Vanity_StoolBase", 3.00, 0.18, -0.52, 0.15, 0.36, metal_gold)
-    add_cyl("Vanity_StoolSeat", 3.00, 0.42, -0.52, 0.17, 0.11, sofa_fabric)
+    # Master North-West Window-Side: 65 cm Illuminated LED Vanity + Laptop Desk (X=2.60..3.25, Z=-3.74..-3.26)
+    vx, vz = 2.925, -3.50
+    add_box("Vanity_LegL", vx - 0.31, 0.36, vz, 0.028, 0.72, 0.46, oak_door)
+    add_box("Vanity_LegR", vx + 0.31, 0.36, vz, 0.028, 0.72, 0.46, oak_door)
+    add_box("Vanity_Top", vx, 0.74, vz, 0.65, 0.036, 0.48, oak_panel, bevel=0.008)
+    add_box("Vanity_Drawer", vx, 0.665, vz, 0.60, 0.11, 0.44, oak_door, bevel=0.005)
+    # Desktop Brass-Stand Glowing Round LED Makeup Mirror (left-rear, clear of North window!)
+    add_cyl("Vanity_MirrorBase", vx - 0.15, 0.765, vz - 0.13, 0.07, 0.014, metal_gold)
+    add_cyl("Vanity_MirrorStem", vx - 0.15, 0.82, vz - 0.13, 0.01, 0.12, metal_gold)
+    add_cyl("Vanity_MirrorLED", vx - 0.15, 1.02, vz - 0.13, 0.17, 0.014, led_warm, rot_x=math.pi / 2)
+    add_cyl("Vanity_MirrorGlass", vx - 0.15, 1.02, vz - 0.122, 0.155, 0.010, mirror_mat, rot_x=math.pi / 2)
+    # Silver Laptop on right side of desk + West-wall floating skincare shelves + velvet gold stool
+    add_box("Vanity_LaptopBase", vx + 0.13, 0.765, vz + 0.02, 0.30, 0.012, 0.21, metal_alum)
+    add_box("Vanity_LaptopLid", vx + 0.13, 0.865, vz - 0.08, 0.30, 0.19, 0.01, screen_glow)
+    for sy in (1.18, 1.46):
+        add_box(f"Vanity_WallShelf_{sy}", 2.66, sy, vz - 0.02, 0.12, 0.024, 0.42, oak_panel, bevel=0.004)
+    add_cyl("Vanity_Bottle1", 2.66, 1.24, vz - 0.10, 0.02, 0.09, ceramic_mat)
+    add_cyl("Vanity_Bottle2", 2.66, 1.25, vz + 0.02, 0.02, 0.10, bedding_blush)
+    add_cyl("Vanity_Bottle3", 2.66, 1.52, vz - 0.04, 0.02, 0.09, metal_gold)
+    add_cyl("Vanity_StoolBase", vx, 0.18, vz + 0.30, 0.14, 0.36, metal_gold)
+    add_cyl("Vanity_StoolSeat", vx, 0.42, vz + 0.30, 0.16, 0.10, sofa_fabric)
 
-    # Master South-East: 80 cm PAX Wardrobe (X=3.78, Z=-0.41) — Dual Sliding vs. Hinged Open!
-    wx, wz, ww, wd, wh = 3.78, -0.41, 0.80, 0.58, 2.32
+    # Master South Wall: FULL 150 cm 2-Person PAX Wardrobe (X=2.66..4.16, Z=-0.41) — Dual 75+75 cm Bays!
+    wx, wz, ww, wd, wh = 3.41, -0.41, 1.50, 0.58, 2.32
     add_box("MasterPAX_Back", wx, wh / 2, wz + wd / 2 - 0.01, ww, wh, 0.02, oak_door)
     add_box("MasterPAX_Left", wx - ww / 2 + 0.01, wh / 2, wz, 0.022, wh, wd, oak_door)
     add_box("MasterPAX_Right", wx + ww / 2 - 0.01, wh / 2, wz, 0.022, wh, wd, oak_door)
+    add_box("MasterPAX_CenterDiv", wx, wh / 2, wz + 0.01, 0.022, wh - 0.08, wd - 0.04, oak_door)
     add_box("MasterPAX_Top", wx, wh - 0.01, wz, ww, 0.022, wd, oak_door)
     add_box("MasterPAX_Bot", wx, 0.035, wz, ww, 0.07, wd, oak_door)
     for sy in (0.55, 1.05, 1.88):
         add_box(f"MasterPAX_Shelf_{sy}", wx, sy, wz + 0.02, ww - 0.05, 0.02, wd - 0.08, oak_door)
-    add_cyl("MasterPAX_Rod", wx, 1.80, wz, 0.012, ww - 0.06, metal_alum, rot_y=math.pi / 2)
-    for ci, cm in enumerate([cloth_1, cloth_2, cloth_1, cloth_2, cloth_1]):
-        add_box(f"MasterPAX_Cloth_{ci}", wx - 0.24 + ci * 0.12, 1.44, wz, 0.05, 0.64, 0.34, cm, bevel=0.012)
+    # Left Bay (Wife) + Right Bay (Husband) Dual Hanging Rods & Clothes!
+    add_cyl("MasterPAX_RodL", wx - 0.37, 1.80, wz, 0.012, 0.68, metal_alum, rot_y=math.pi / 2)
+    add_cyl("MasterPAX_RodR", wx + 0.37, 1.80, wz, 0.012, 0.68, metal_alum, rot_y=math.pi / 2)
+    for ci, cm in enumerate([bedding_blush, cloth_1, cloth_2, cloth_1, bedding_blush]):
+        add_box(f"MasterPAX_ClothL_{ci}", wx - 0.60 + ci * 0.115, 1.44, wz, 0.048, 0.66, 0.34, cm, bevel=0.012)
+    for ci, cm in enumerate([cloth_2, cloth_1, cloth_2, cloth_1, cloth_2]):
+        add_box(f"MasterPAX_ClothR_{ci}", wx + 0.14 + ci * 0.115, 1.44, wz, 0.048, 0.64, 0.34, cm, bevel=0.012)
 
     fz = wz - wd / 2
-    # Sliding Doors CLOSED (MEHAMN 4-Panel Aluminum Frame)
+    # Sliding Doors CLOSED (MEHAMN 150 cm 4-Panel Aluminum Frame)
     add_box("Slide_TrackTop", wx, wh - 0.015, fz - 0.02, ww, 0.03, 0.06, metal_alum, collection=col_sliding)
     add_box("Slide_TrackBot", wx, 0.015, fz - 0.02, ww, 0.03, 0.06, metal_alum, collection=col_sliding)
     for idx, (dx, dz) in enumerate([(wx - ww / 4 + 0.01, fz - 0.012), (wx + ww / 4 - 0.01, fz - 0.036)]):
@@ -412,9 +424,9 @@ def build_finalized_a3():
         for m in (1, 2, 3):
             add_box(f"Slide_Div_{idx}_{m}", dx, (wh / 4) * m, dz - 0.012, pw, 0.018, 0.008, metal_alum, collection=col_sliding)
 
-    # Hinged Doors OPEN (~82° revealing KOMPLEMENT interior!)
-    add_box("Hinged_L_Open", wx - 0.38, wh / 2, fz - 0.20, 0.022, wh - 0.03, 0.39, oak_door, bevel=0.003, rot_z=math.radians(14), collection=col_hinged)
-    add_box("Hinged_R_Open", wx + 0.38, wh / 2, fz - 0.20, 0.022, wh - 0.03, 0.39, oak_door, bevel=0.003, rot_z=math.radians(-14), collection=col_hinged)
+    # Hinged Doors OPEN (4 Leaves swinging open ~80° revealing full 75+75 cm Dual-Bay interior!)
+    add_box("Hinged_LL_Open", wx - 0.72, wh / 2, fz - 0.18, 0.022, wh - 0.03, 0.36, oak_door, bevel=0.003, rot_z=math.radians(14), collection=col_hinged)
+    add_box("Hinged_RR_Open", wx + 0.72, wh / 2, fz - 0.18, 0.022, wh - 0.03, 0.36, oak_door, bevel=0.003, rot_z=math.radians(-14), collection=col_hinged)
 
     # ==================== 8. GIRL'S ROOM, BOY'S ROOM, BATHROOMS & BALCONY ====================
     # Girl's Room (317.5 x 222.5 cm)
@@ -536,6 +548,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-dir", default="/Users/chihlinghsieh/Develop/antigravity/NewHomeDesign")
+    parser.add_argument("--only", default="all", help="all | master")
     args = parser.parse_args(argv)
 
     clear_scene()
@@ -552,40 +565,48 @@ def main():
     print(f"Exported {glb_path}")
 
     rdir = f"{args.out_dir}/renders"
+    master_only = args.only == "master"
 
     # 01. Cutaway 3D Overview (Ceiling hidden so every room & walkway is crystal clear!)
     col_ceil.hide_render = True
     render_camera("Cam_01_Overview", (2.60, 10.2, 7.20), (2.70, 0.30, 0.40), 28.0, f"{rdir}/cycles_01_overview.png")
     col_ceil.hide_render = False
 
-    # 02. Entryway (210 cm East Shoe + Fortune Drawer Console + West Hidden Bath Door)
-    render_camera("Cam_02_Entryway", (5.52, 1.48, 5.72), (5.68, 1.12, 3.65), 22.0, f"{rdir}/cycles_02_entryway.png")
+    if not master_only:
+        # 02. Entryway (210 cm East Shoe + Fortune Drawer Console + West Hidden Bath Door)
+        render_camera("Cam_02_Entryway", (5.52, 1.48, 5.72), (5.68, 1.12, 3.65), 22.0, f"{rdir}/cycles_02_entryway.png")
 
-    # 03. Living Room Front (Dead-Center TV, ㄇ字型 BESTÅ, No Coffee Table, North Desktop PC)
-    render_camera("Cam_03_Living", (2.95, 1.48, 1.65), (5.85, 1.18, 1.38), 20.0, f"{rdir}/cycles_03_living_front.png")
+        # 03. Living Room Front (Dead-Center TV, ㄇ字型 BESTÅ, No Coffee Table, North Desktop PC)
+        render_camera("Cam_03_Living", (2.95, 1.48, 1.65), (5.85, 1.18, 1.38), 20.0, f"{rdir}/cycles_03_living_front.png")
 
-    # 04. Living looking West to Island-Dining Combo, 91 cm Walkway & 98 cm Open Plaza
-    render_camera("Cam_04_Island", (4.55, 1.56, 0.85), (1.85, 0.95, 1.95), 22.0, f"{rdir}/cycles_04_island_dining.png")
+        # 04. Living looking West to Island-Dining Combo, 91 cm Walkway & 98 cm Open Plaza
+        render_camera("Cam_04_Island", (4.55, 1.56, 0.85), (1.85, 0.95, 1.95), 22.0, f"{rdir}/cycles_04_island_dining.png")
 
-    # 05. Kitchen Counter, Fridge, METOD Appliance Tower, Acrylic Linear Pendant & Balcony
-    render_camera("Cam_05_Kitchen", (3.50, 1.50, 2.25), (1.05, 1.25, 0.95), 22.0, f"{rdir}/cycles_05_kitchen_appliances.png")
+        # 05. Kitchen Counter, Fridge, METOD Appliance Tower, Acrylic Linear Pendant & Balcony
+        render_camera("Cam_05_Kitchen", (3.50, 1.50, 2.25), (1.05, 1.25, 0.95), 22.0, f"{rdir}/cycles_05_kitchen_appliances.png")
 
-    # 06. Master Bedroom SLIDING DOORS CLOSED + 76 cm LED Vanity & Laptop Desk
-    render_camera("Cam_06_MasterSlide", (3.78, 1.46, -2.95), (3.42, 1.14, -0.40), 21.0, f"{rdir}/cycles_06_master_sliding.png")
+    # 06. Master Bedroom FULL 150 cm PAX SLIDING DOORS CLOSED
+    render_camera("Cam_06_MasterSlide", (3.78, 1.46, -2.95), (3.42, 1.14, -0.40), 19.0, f"{rdir}/cycles_06_master_sliding.png")
 
-    # 07. Master Bedroom HINGED DOORS OPEN (EXACT SAME CAMERA -> Pixel-aligned split comparison!)
+    # 07. Master Bedroom FULL 150 cm PAX HINGED DOORS OPEN (EXACT SAME CAMERA -> Pixel-aligned split comparison!)
     col_sliding.hide_render = True
     col_hinged.hide_render = False
-    render_camera("Cam_07_MasterHinged", (3.78, 1.46, -2.95), (3.42, 1.14, -0.40), 21.0, f"{rdir}/cycles_07_master_hinged.png")
+    render_camera("Cam_07_MasterHinged", (3.78, 1.46, -2.95), (3.42, 1.14, -0.40), 19.0, f"{rdir}/cycles_07_master_hinged.png")
+    col_sliding.hide_render = False
+    col_hinged.hide_render = True
 
-    # 08. 5yo Girl's 10-Year Growth Room
-    render_camera("Cam_08_Girl", (1.68, 1.48, -2.05), (0.65, 1.05, -3.45), 21.0, f"{rdir}/cycles_08_girl_room.png")
+    # 11. Master Bedroom North-West Window-Side 65 cm Illuminated LED Vanity + Laptop Desk + Queen Bed
+    render_camera("Cam_11_MasterVanity", (4.45, 1.45, -1.25), (3.12, 0.92, -3.45), 21.0, f"{rdir}/cycles_11_master_vanity.png")
 
-    # 09. 3yo Boy's Room (Zero-collision desk + bed + wardrobe)
-    render_camera("Cam_09_Boy", (1.28, 1.52, -0.58), (0.12, 0.88, -0.95), 19.0, f"{rdir}/cycles_09_boy_room.png")
+    if not master_only:
+        # 08. 5yo Girl's 10-Year Growth Room
+        render_camera("Cam_08_Girl", (1.68, 1.48, -2.05), (0.65, 1.05, -3.45), 21.0, f"{rdir}/cycles_08_girl_room.png")
 
-    # 10. Master Bath Vanity, Mirror & Shower
-    render_camera("Cam_10_MasterBath", (5.22, 1.48, -0.35), (5.88, 1.05, -1.65), 18.0, f"{rdir}/cycles_10_bath_balcony.png")
+        # 09. 3yo Boy's Room (Zero-collision desk + bed + wardrobe)
+        render_camera("Cam_09_Boy", (1.28, 1.52, -0.58), (0.12, 0.88, -0.95), 19.0, f"{rdir}/cycles_09_boy_room.png")
+
+        # 10. Master Bath Vanity, Mirror & Shower
+        render_camera("Cam_10_MasterBath", (5.22, 1.48, -0.35), (5.88, 1.05, -1.65), 18.0, f"{rdir}/cycles_10_bath_balcony.png")
 
 
 if __name__ == "__main__":
