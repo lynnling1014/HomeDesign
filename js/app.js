@@ -10,7 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=18';
 import { createArchitecture } from './architecture.js?v=18';
-import { createApartmentFurniture } from './furniture.js?v=18';
+import { createApartmentFurniture } from './furniture.js?v=20';
 
 // Application State
 const state = {
@@ -18,7 +18,7 @@ const state = {
   materialId: '02',
   doorMode: 'sliding',     // 'sliding' (有拉門版) | 'hinged' (無拉門/推開門版)
   diningLayout: 'island_dining', // 'island_dining' | 'bar_island' | 'study_island' | 'standard_table'
-  pcLayout: 'desk_living_island', // 'desk_living_island' | 'desk_dual_wall' | 'desk_master_laptop' | 'desk_boyroom_study'
+  pcLayout: 'desk_master_vanity', // 'desk_living_island' | 'desk_dual_wall' | 'desk_master_laptop' | 'desk_master_vanity' | 'desk_boyroom_study'
   guestBathMode: 'builder_hidden', // 'builder_hidden' (建商原位+隱藏門+76cm走道) | 'standard_door'
   doorOpenRatio: 0,        // 0..1
   syncInteriorMat: true,

@@ -78,14 +78,33 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   });
 
   // ==================== 1. SYSTEM CABINETS (100% DOOR-CLEARANCE VERIFIED) ====================
-  const masterPax = createSystemWardrobe({
-    width: 1.50, depth: 0.58, height: 2.32,
-    doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
-  });
-  masterPax.position.set(3.41, 0, -0.41);
-  masterPax.rotation.y = Math.PI;
-  tagInfo(masterPax, `夫妻主臥 PAX 系統衣櫃 (${matSpec.name})`, '寬 150 × 深 58 × 高 232 cm', '含頂層換季行李箱區＋抽屜＋吊衣桿');
-  group.add(masterPax);
+  if (pcLayout === 'desk_master_vanity') {
+    // Master South Wall Integrated: 76 cm Illuminated Vanity + Laptop Desk (Left) + 80 cm PAX Wardrobe (Right)
+    // Leaves 66 cm clear walkway to Master Bath (X=4.18..4.84) & 114 cm clear space to foot of bed!
+    const masterVanity = createMasterVanityLaptopUnit(doorMat, carcassMat, handleMat, styleSpec);
+    masterVanity.position.set(3.00, 0, -0.36);
+    masterVanity.rotation.y = Math.PI; // Faces North (-Z) into Master Bedroom!
+    tagInfo(masterVanity, '夫妻主臥一體式發光化妝桌兼筆電桌', '寬 76 × 深 48 × 高 232 cm（桌面高 75 cm）', '含圓形 LED 美妝鏡、筆電辦公位、化妝品抽屜、絲絨圓凳與上方頂天吊櫃・前方淨空 114 cm');
+    group.add(masterVanity);
+
+    const masterPaxSlim = createSystemWardrobe({
+      width: 0.80, depth: 0.58, height: 2.32,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    masterPaxSlim.position.set(3.78, 0, -0.41);
+    masterPaxSlim.rotation.y = Math.PI;
+    tagInfo(masterPaxSlim, `夫妻主臥 PAX 系統衣櫃（延伸整合化妝桌）`, '寬 80 × 深 58 × 高 232 cm', '與左側化妝桌上方吊櫃齊平一體成型・右側保留 66 cm 主衛入口');
+    group.add(masterPaxSlim);
+  } else {
+    const masterPax = createSystemWardrobe({
+      width: 1.50, depth: 0.58, height: 2.32,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    masterPax.position.set(3.41, 0, -0.41);
+    masterPax.rotation.y = Math.PI;
+    tagInfo(masterPax, `夫妻主臥 PAX 系統衣櫃 (${matSpec.name})`, '寬 150 × 深 58 × 高 232 cm', '含頂層換季行李箱區＋抽屜＋吊衣桿');
+    group.add(masterPax);
+  }
 
   const girlPax = createSystemWardrobe({
     width: 1.20, depth: 0.55, height: 2.30,
@@ -231,8 +250,8 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   group.add(rug);
 
   const lamp = createFloorLamp(styleSpec);
-  lamp.position.set(guestBathMode === 'builder_hidden' ? 3.95 : 3.95, 0, guestBathMode === 'builder_hidden' ? 0.16 : 0.25);
-  tagInfo(lamp, '造型暖光立燈', '直徑 32 × 高 166 cm', '沙發旁閱讀與夜間氣氛照明');
+  lamp.position.set(guestBathMode === 'builder_hidden' ? 5.74 : 3.95, 0, guestBathMode === 'builder_hidden' ? 2.66 : 0.25);
+  tagInfo(lamp, '造型暖光立燈', '直徑 32 × 高 166 cm', '客廳角落閱讀與夜間氣氛照明（零干涉）');
   group.add(lamp);
 
   const plant1 = createPottedPlant(1.18);
@@ -364,7 +383,7 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   const furnitureList = [
     { room: '客廳', category: 'furniture', name: styleSpec.sofaSeries, dim: '寬 210 × 深 90 × 高 83 cm（無茶几・保留 136 cm 親子活動區）', price: styleSpec.sofaPrice || 22990 },
     { room: '客廳', category: 'cabinet',   name: `BESTÅ ㄇ字型滿牆電視儲物櫃 (${matSpec.name})`, dim: '寬 240 × 深 40 × 高 236 cm（含頂排 240 cm 換季吊櫃）', price: bestaPrice + 5200 },
-    { room: '夫妻工作區', category: 'furniture', name: pcLayout === 'desk_living_island' ? '客廳北牆 124cm 桌電工作站＋頂天吊櫃（筆電置於中島）' : pcLayout === 'desk_dual_wall' ? '客廳北牆 175cm 雙人並排工作桌＋滿排頂天吊櫃' : pcLayout === 'desk_master_laptop' ? '客廳 124cm 桌電工作站＋主臥 58cm 筆電／梳妝桌' : '次臥B 178cm 獨立雙人書房（桌電＋筆電）＋客廳滿儲物櫃', dim: '含桌電主機位、大螢幕、人體工學椅與上方儲物吊櫃', price: pcLayout === 'desk_dual_wall' ? 16800 : 12900 },
+    { room: '夫妻工作區', category: 'furniture', name: pcLayout === 'desk_living_island' ? '客廳北牆 124cm 桌電工作站＋頂天吊櫃（筆電置於中島）' : pcLayout === 'desk_dual_wall' ? '客廳北牆 175cm 雙人並排工作桌＋滿排頂天吊櫃' : pcLayout === 'desk_master_laptop' ? '客廳 124cm 桌電工作站＋主臥床邊 58cm 筆電桌' : pcLayout === 'desk_master_vanity' ? '客廳 124cm 桌電工作站＋主臥 76cm 一體式發光化妝兼筆電桌' : '次臥B 178cm 獨立雙人書房（桌電＋筆電）＋客廳滿儲物櫃', dim: '含桌電主機位、大螢幕、人體工學椅、LED 美妝鏡與頂天吊櫃', price: pcLayout === 'desk_dual_wall' ? 16800 : pcLayout === 'desk_master_vanity' ? 15600 : 12900 },
     { room: '餐廳儲物', category: 'cabinet', name: 'BESTÅ / BILLY 餐邊儲物高櫃', dim: '寬 80 × 深 34 × 高 224 cm（衛生紙／乾貨／繪本）', price: 9800 },
     { room: '客廳', category: 'furniture', name: '織紋大地毯＋立燈＋植栽軟裝組（已移除茶几）', dim: '地毯 215×224 cm', price: 5990 },
     { room: '餐廚中島', category: 'cabinet', name: diningLayout === 'island_dining' ? 'L型儲物中島結合降板餐桌一體組' : diningLayout === 'bar_island' ? '滿櫃式高吧檯儲物中島＋4張高腳椅' : diningLayout === 'study_island' ? '親子共讀繪本架中島＋大長桌' : `${styleSpec.diningSeries}＋風格餐椅組`, dim: diningLayout === 'standard_table' ? '獨立餐桌 74×120 cm＋4張餐椅' : '中島與餐桌一體設計・含雙面大抽屜／下櫃儲物與四人座椅', price: diningLayout === 'standard_table' ? (styleSpec.diningPrice || 4999) + 9800 : 28800 },
@@ -492,6 +511,81 @@ function buildErgoChair(x, z, colorHex) {
   base.position.y = 0.03;
   c.add(seat, back, stem, base);
   return c;
+}
+
+/**
+ * Option 4 (NEW): Master Bedroom Integrated 76x48 cm Illuminated Vanity + Laptop Desk
+ * Seamless extension next to Master PAX Wardrobe along South Wall:
+ * - Desktop (Y = 75cm) with sleek cosmetics drawer + Silver Laptop + Skincare Bottles
+ * - Glowing Round Touch-LED Makeup Mirror mounted on back panel
+ * - Velvet Vanity Stool tucked neatly underneath (114 cm clear walkway to bed foot!)
+ * - Overhead 76 cm Matching Top Storage Cabinet (Y = 162..232cm) aligned flush with PAX!
+ */
+function createMasterVanityLaptopUnit(doorMat, carcassMat, handleMat, styleSpec) {
+  const g = new THREE.Group();
+  const w = 0.76, d = 0.48, h = 2.32;
+  addContactShadow(g, w + 0.08, d + 0.14);
+
+  const deskMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.bedColor, 'wood_light', 1, 1), roughness: 0.40 });
+  const mirrorMat = new THREE.MeshPhysicalMaterial({ color: '#E4EDF2', metalness: 0.96, roughness: 0.02, clearcoat: 1.0 });
+  const ledRingMat = new THREE.MeshStandardMaterial({ color: '#FFF7E8', emissive: '#FFE2B0', emissiveIntensity: 2.0 });
+  const velvetMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', styleSpec.sofaColor, 1, 1), roughness: 0.88 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#CFA968', metalness: 0.82, roughness: 0.22 });
+
+  // Back wall panel + Left cheek panel
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), carcassMat);
+  back.position.set(0, h / 2, -d / 2 + 0.01);
+  const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.022, h, d), carcassMat);
+  leftSide.position.set(-w / 2 + 0.011, h / 2, 0);
+  g.add(back, leftSide);
+
+  // Vanity / Laptop Tabletop + Cosmetics Drawer (Y = 75 cm)
+  const top = new THREE.Mesh(createRoundedBoxGeometry(w - 0.02, 0.036, d, 0.008), deskMat);
+  top.position.set(0, 0.74, 0);
+  top.castShadow = true; top.receiveShadow = true;
+  const drawer = new THREE.Mesh(createRoundedBoxGeometry(w - 0.04, 0.11, d - 0.04, 0.006), doorMat);
+  drawer.position.set(0, 0.665, 0);
+  const drwHandle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.014, 0.024), handleMat);
+  drwHandle.position.set(0, 0.665, d / 2 - 0.01);
+  g.add(top, drawer, drwHandle);
+
+  // Glowing Round LED Makeup Mirror (D = 48 cm) mounted on back panel
+  const mirrorHalo = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 12, 32), ledRingMat);
+  mirrorHalo.position.set(-0.04, 1.18, -d / 2 + 0.03);
+  const mirrorGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.012, 28), mirrorMat);
+  mirrorGlass.rotation.x = Math.PI / 2;
+  mirrorGlass.position.set(-0.04, 1.18, -d / 2 + 0.028);
+  g.add(mirrorHalo, mirrorGlass);
+
+  // Open Silver Laptop on right side + Skincare Bottles on left side!
+  const laptop = create3DLaptop();
+  laptop.position.set(0.14, 0.76, 0.02);
+  laptop.rotation.y = -0.18;
+  g.add(laptop);
+
+  // Skincare / Perfume Bottles
+  [[-0.25, 0.80, -0.12, '#F4ECE2'], [-0.19, 0.81, -0.14, '#E8C5CC'], [-0.28, 0.79, -0.06, '#D4B475']].forEach(([bx, by, bz, col]) => {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.09, 12), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.18, clearcoat: 0.8 }));
+    b.position.set(bx, by, bz);
+    g.add(b);
+  });
+
+  // Plush Round Velvet Vanity Stool tucked neatly underneath (10 cm clear South of Master Door hinge!)
+  const stoolSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.17, 0.11, 20), velvetMat);
+  stoolSeat.position.set(0, 0.42, 0.16);
+  const stoolBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.36, 18), goldMat);
+  stoolBase.position.set(0, 0.18, 0.16);
+  g.add(stoolSeat, stoolBase);
+
+  // Overhead Matching Storage Cabinet (Y = 162..232 cm, aligned flush with adjacent PAX!)
+  const ohBody = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, 0.70, d), carcassMat);
+  ohBody.position.set(0, 1.97, 0);
+  const ohDoorL = new THREE.Mesh(createRoundedBoxGeometry(w / 2 - 0.015, 0.68, 0.022, 0.004), doorMat);
+  ohDoorL.position.set(-w / 4, 1.97, d / 2);
+  const ohDoorR = ohDoorL.clone(); ohDoorR.position.x = w / 4;
+  g.add(ohBody, ohDoorL, ohDoorR);
+
+  return g;
 }
 
 /**
