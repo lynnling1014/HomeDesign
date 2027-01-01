@@ -327,7 +327,7 @@ function toggleBlenderGlbMode(btn) {
   if (state.useBlenderGlb && !blenderGroup) {
     const loader = new GLTFLoader();
     loader.load(
-      'assets/a3_cycles_scene.glb?v=7',
+      'assets/a3_cycles_scene.glb?v=27',
       gltf => {
         blenderGroup = gltf.scene;
         blenderGroup.traverse(obj => {
@@ -1036,7 +1036,7 @@ function applyWalkthroughAutoPose(t) {
  * while seamlessly returning to 3D WebGL when traversing hallways & doorways!
  */
 function getLivingRenderForStyle(styleId) {
-  return { src: 'renders/cycles_01_living_dining.png?v=10', label: 'Blender Cycles 100% A3 精準格局光追｜客廳視角' };
+  return { src: 'renders/cycles_03_living_front.png?v=27', label: 'Blender Cycles 100% A3 精準格局光追｜客廳正面視角' };
 }
 
 function updateHybridPhotorealOverlay(t) {
@@ -1054,17 +1054,23 @@ function updateHybridPhotorealOverlay(t) {
   let match = null;
   let isMaster = false;
 
-  if (t >= 0.15 && t <= 0.30) {
-    match = { src: 'renders/cycles_01_living_dining.png?v=10', label: 'Blender Cycles A3 精準光追｜客廳沙發與木格柵電視牆' };
-  } else if (t > 0.30 && t <= 0.50) {
-    match = { src: 'renders/cycles_02_kitchen_dining.png?v=10', label: 'Blender Cycles A3 精準光追｜餐廚冰箱與壓克力線性吊燈' };
-  } else if (t >= 0.63 && t <= 0.75) {
+  if (t >= 0.00 && t <= 0.12) {
+    match = { src: 'renders/cycles_02_entryway.png?v=27', label: 'Blender Cycles A3 精準光追｜玄關入室（建商原位隱藏門＋招財鞋櫃）' };
+  } else if (t >= 0.15 && t <= 0.29) {
+    match = { src: 'renders/cycles_03_living_front.png?v=27', label: 'Blender Cycles A3 精準光追｜客廳正對齊電視牆＋北牆桌電區' };
+  } else if (t >= 0.31 && t <= 0.44) {
+    match = { src: 'renders/cycles_04_island_dining.png?v=27', label: 'Blender Cycles A3 精準光追｜L 型中島結合降板餐桌＋壓克力線性吊燈' };
+  } else if (t >= 0.46 && t <= 0.57) {
+    match = { src: 'renders/cycles_05_kitchen_appliances.png?v=27', label: 'Blender Cycles A3 精準光追｜廚房、雙門冰箱與 METOD 電器櫃' };
+  } else if (t >= 0.62 && t <= 0.76) {
     isMaster = true;
     match = state.doorMode === 'sliding'
-      ? { src: 'renders/cycles_03_master_sliding.png?v=10', label: 'Blender Cycles A3 夫妻主臥｜有拉門版（PAX MEHAMN 四格滑門）' }
-      : { src: 'renders/cycles_04_master_hinged.png?v=10', label: 'Blender Cycles A3 夫妻主臥｜無拉門版（推開門開啟・同機位像素對齊）' };
+      ? { src: 'renders/cycles_06_master_sliding.png?v=27', label: 'Blender Cycles A3 夫妻主臥｜有拉門版＋76cm LED 發光化妝兼筆電桌' }
+      : { src: 'renders/cycles_07_master_hinged.png?v=27', label: 'Blender Cycles A3 夫妻主臥｜無拉門版（推開門開啟・同機位像素對齊）' };
   } else if (t >= 0.79 && t <= 0.89) {
-    match = { src: 'renders/cycles_05_kids_room.png?v=10', label: 'Blender Cycles A3 5歲女孩房｜10年成長配置（SLÄKT＋MICKE＋SMÅSTAD）' };
+    match = { src: 'renders/cycles_08_girl_room.png?v=27', label: 'Blender Cycles A3 5歲女孩房｜10年成長配置（SLÄKT＋MICKE＋SMÅSTAD）' };
+  } else if (t >= 0.91 && t <= 1.00) {
+    match = { src: 'renders/cycles_09_boy_room.png?v=27', label: 'Blender Cycles A3 3歲男孩房｜零碰撞精算（房門 90° 全開不撞桌椅）' };
   }
 
   if (match) {
