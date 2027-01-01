@@ -56,7 +56,7 @@ function tagInfo(obj, name, dim, detail) {
  * - Every piece tagged with userData.furnInfo for live mouse-hover dimension tooltips!
  */
 export function createApartmentFurniture(styleSpec, matSpec, options) {
-  const { doorMode, syncInteriorMat, stage, diningLayout = 'island_dining', pcLayout = 'desk_master_vanity', guestBathMode = 'builder_east_full' } = options;
+  const { doorMode, syncInteriorMat, stage, diningLayout = 'island_dining', pcLayout = 'desk_master_vanity', guestBathMode = 'builder_east_full', kidsBedMode = 'standard' } = options;
   const group = new THREE.Group();
   group.name = 'IKEA_Furniture';
   const animatableDoors = [];
@@ -89,23 +89,25 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   tagInfo(masterPax, `夫妻主臥 PAX 雙人滿寬系統衣櫃 (${matSpec.name})`, '寬 150 × 深 58 × 高 232 cm（左右雙 75 cm 獨立分區）', '夫妻兩人衣物分區收納＋頂層換季棉被行李箱區・右側留 68 cm 通主衛');
   group.add(masterPax);
 
-  const girlPax = createSystemWardrobe({
-    width: 1.20, depth: 0.55, height: 2.30,
-    doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
-  });
-  girlPax.position.set(2.155, 0, -3.42);
-  girlPax.rotation.y = -Math.PI / 2;
-  tagInfo(girlPax, `5歲女孩房 PAX / SMÅSTAD 衣櫃`, '寬 120 × 深 55 × 高 230 cm', '10年成長可調層板＋頂部儲物區');
-  group.add(girlPax);
+  if (kidsBedMode !== 'loft') {
+    const girlPax = createSystemWardrobe({
+      width: 1.20, depth: 0.55, height: 2.30,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    girlPax.position.set(2.155, 0, -3.42);
+    girlPax.rotation.y = -Math.PI / 2;
+    tagInfo(girlPax, `5歲女孩房 PAX / SMÅSTAD 衣櫃`, '寬 120 × 深 55 × 高 230 cm', '10年成長可調層板＋頂部儲物區');
+    group.add(girlPax);
 
-  const boyPax = createSystemWardrobe({
-    width: 1.00, depth: 0.50, height: 2.01,
-    doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
-  });
-  boyPax.position.set(0.96, 0, -1.45);
-  boyPax.rotation.y = 0;
-  tagInfo(boyPax, `3歲男孩房 SMÅSTAD / PAX 衣櫃`, '寬 100 × 深 50 × 高 201 cm', '位於房門北側 8 cm，不影響開門');
-  group.add(boyPax);
+    const boyPax = createSystemWardrobe({
+      width: 1.00, depth: 0.50, height: 2.01,
+      doorMode, matSpec, doorMat, carcassMat, frameMetalMat, handleMat, animatableDoors
+    });
+    boyPax.position.set(0.96, 0, -1.45);
+    boyPax.rotation.y = 0;
+    tagInfo(boyPax, `3歲男孩房 SMÅSTAD / PAX 衣櫃`, '寬 100 × 深 50 × 高 201 cm', '位於房門北側 8 cm，不影響開門');
+    group.add(boyPax);
+  }
 
   // ==================== 1C. ENTRYWAY CABINETS (ADAPTS TO BUILDER-ORIGINAL ENTRYWAY BATH DOOR vs RELOCATED DOOR!) ====================
   const isBuilderDoor = guestBathMode.startsWith('builder_');
@@ -335,20 +337,49 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     group.add(nightstand);
   }
 
-  // ==================== 6. 5yo GIRL'S ROOM & 3yo BOY'S ROOM ====================
+  // ==================== 6. 5yo GIRL'S ROOM & 3yo BOY'S ROOM (STANDARD vs. LOFT BED WITH UNDER-BED WARDROBE!) ====================
   const girlBedColor = stage === 'now' ? '#F7F3EE' : styleSpec.bedColor;
   const girlBedding = stage === 'now' ? '#F2D5DC' : '#D9DCE4';
   const girlThrow = stage === 'now' ? '#E4A8B8' : styleSpec.accentWallColor;
-  const girlBed = createStyledBed(0.96, 2.00, girlBedColor, girlBedding, girlThrow, false, 'zakka_spindle', styleSpec.metalColor);
-  girlBed.position.set(0.32, 0, -2.36);
-  girlBed.rotation.y = Math.PI / 2;
-  tagInfo(girlBed, '5歲女孩房 SLÄKT 單人收納子母床', '寬 96 × 長 200 cm', '附床下大抽屜＋活動子床；距房門 30 cm 零碰撞');
-  group.add(girlBed);
 
-  const girlDesk = createMickeDesk(1.05, 0.50, stage === 'now' ? '#F6F5F1' : styleSpec.diningColor, stage === 'future');
-  girlDesk.position.set(0.78, 0, -3.76);
-  tagInfo(girlDesk, '5歲女孩房 MICKE 105 成長書桌＋椅', '寬 105 × 深 50 × 高 75 cm', '北窗自然採光・距床邊 67 cm 充裕椅距');
-  group.add(girlDesk);
+  if (kidsBedMode === 'loft') {
+    // Girl's Room: SMÅSTAD Loft Bed (204x98x182 cm) along South-West wall (X=-0.70..1.34, Z=-2.86..-1.88)
+    // Integrated Wardrobe + Study Desk underneath -> frees up the ENTIRE North window & East wall!
+    const girlLoft = createSmastadLoftBed({
+      length: 2.04, depth: 0.98,
+      frameColor: '#F5F4F0', beddingColor: girlBedding, throwColor: girlThrow,
+      doorMat, carcassMat, handleMat, chairColor: stage === 'now' ? '#E8C5CC' : '#58606B'
+    });
+    girlLoft.position.set(0.32, 0, -2.37);
+    girlLoft.rotation.y = Math.PI; // Faces North (-Z) toward the open window plaza!
+    tagInfo(girlLoft, '女孩房 SMÅSTAD 高腳架子床（床下整合衣櫃＋書桌）', '長 204 × 寬 98 × 高 182 cm（床下淨高 142 cm）', '上舖單人床＋下舖雙門系統衣櫃＋成長書桌＋安全爬梯・釋放北窗整片自由活動區');
+    group.add(girlLoft);
+
+    // Freed-up East Wall: KALLAX Bookshelf & Display + Cozy Reading Cushion near North Window!
+    const girlShelf = createKallaxShelf(1.12, 0.39, 0.77, doorMat, carcassMat);
+    girlShelf.position.set(2.22, 0, -3.42);
+    girlShelf.rotation.y = -Math.PI / 2;
+    tagInfo(girlShelf, '女孩房 KALLAX 成長書架與收納櫃', '寬 112 × 深 39 × 高 77 cm', '因衣櫃移入床下而釋放的空間，可放課外書、樂器或換季雜物');
+    group.add(girlShelf);
+
+    const readMat = new THREE.Mesh(createRoundedBoxGeometry(1.15, 0.025, 0.95, 0.01), new THREE.MeshStandardMaterial({ color: girlBedding, roughness: 0.94 }));
+    readMat.position.set(0.85, 0.013, -3.50);
+    const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.24, 20), new THREE.MeshStandardMaterial({ color: girlThrow, roughness: 0.90 }));
+    pouf.position.set(0.85, 0.13, -3.50);
+    tagInfo(pouf, '靠窗閱讀懶骨頭與遊戲地墊', '寬 115 × 深 95 cm', '採用架子床後多出的專屬閱讀與伸展區');
+    group.add(readMat, pouf);
+  } else {
+    const girlBed = createStyledBed(0.96, 2.00, girlBedColor, girlBedding, girlThrow, false, 'zakka_spindle', styleSpec.metalColor);
+    girlBed.position.set(0.32, 0, -2.36);
+    girlBed.rotation.y = Math.PI / 2;
+    tagInfo(girlBed, '5歲女孩房 SLÄKT 單人收納子母床', '寬 96 × 長 200 cm', '附床下大抽屜＋活動子床；距房門 30 cm 零碰撞');
+    group.add(girlBed);
+
+    const girlDesk = createMickeDesk(1.05, 0.50, stage === 'now' ? '#F6F5F1' : styleSpec.diningColor, stage === 'future');
+    girlDesk.position.set(0.78, 0, -3.76);
+    tagInfo(girlDesk, '5歲女孩房 MICKE 105 成長書桌＋椅', '寬 105 × 深 50 × 高 75 cm', '北窗自然採光・距床邊 67 cm 充裕椅距');
+    group.add(girlDesk);
+  }
 
   if (pcLayout === 'desk_boyroom_study') {
     // Option 4: Boy's Room (before age 6) doubles as a Quiet Enclosed Dual-PC Study (Desktop + Laptop along West wall!)
@@ -360,6 +391,25 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     studyDesk.rotation.y = Math.PI / 2; // Along West wall facing East -> 71 cm clear of Boy's Room 90° door swing!
     tagInfo(studyDesk, '方案4：次臥B 獨立雙人書房（1桌電＋1筆電）', '寬 178 × 深 52 × 高 75 cm（男孩6歲前適用）', '關門安靜辦公與視訊會議・房門 90° 全開零碰撞');
     group.add(studyDesk);
+  } else if (kidsBedMode === 'loft') {
+    // Boy's Room (222.5x200 cm): SMÅSTAD Loft Bed (196x98x182 cm) along West wall (X=-0.72..0.26, Z=-1.70..0.26)!
+    // Integrated Wardrobe + Study Desk underneath facing East -> 123 cm COMPLETELY OPEN East half & 45 cm clear of door arc!
+    const boyBedding = stage === 'now' ? '#C7DDF0' : '#7E90A3';
+    const boyThrow = stage === 'now' ? '#7AA7D1' : styleSpec.accentWallColor;
+    const boyLoft = createSmastadLoftBed({
+      length: 1.96, depth: 0.98,
+      frameColor: '#F4F5F7', beddingColor: boyBedding, throwColor: boyThrow,
+      doorMat, carcassMat, handleMat, chairColor: '#3C424B'
+    });
+    boyLoft.position.set(-0.23, 0, -0.72);
+    boyLoft.rotation.y = Math.PI / 2; // Faces East (+X) into the wide-open 123 cm room!
+    tagInfo(boyLoft, '男孩房 SMÅSTAD 高腳架子床（床下整合衣櫃＋書桌）', '長 196 × 寬 98 × 高 182 cm（床下淨高 142 cm）', '小房間空間放大神設計：衣櫃與書桌全收於床下，房門 90° 全開距床 45 cm 零碰撞');
+    group.add(boyLoft);
+
+    const boyShelf = createKallaxShelf(0.77, 0.39, 0.77, doorMat, carcassMat);
+    boyShelf.position.set(1.04, 0, -1.50);
+    tagInfo(boyShelf, '男孩房 KALLAX 積木／課外書展示收納櫃', '寬 77 × 深 39 × 高 77 cm', '位於房門北側，完全不影響開門並釋放中央 123×150 cm 大活動區');
+    group.add(boyShelf);
   } else {
     const boyBedColor = stage === 'now' ? '#F4F5F7' : styleSpec.bedColor;
     const boyBedding = stage === 'now' ? '#C7DDF0' : '#7E90A3';
@@ -433,12 +483,21 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     { room: '玄關', category: 'cabinet',   name: `PAX 淺款玄關鞋衣櫃（約 34～40 雙鞋）`, dim: '寬 86 × 深 35 × 高 224 cm（玄關主走道維持 96.5 cm）', price: Math.round(entryPaxPrice * 0.62 / 10) * 10 },
     { room: '夫妻主臥', category: 'furniture', name: `${styleSpec.bedSeries}（含床底大抽屜）`, dim: '雙人標準 156 × 204 cm（床尾走道 104 cm）', price: (styleSpec.bedPrice || 9990) + 3200 },
     { room: '夫妻主臥', category: 'cabinet',   name: `PAX 系統衣櫃 #${matSpec.id} ${matSpec.name}`, dim: `寬 150 × 深 58 × 高 232 cm (${doorMode === 'sliding' ? '有拉門版' : '推開門版'})`, price: masterPaxPrice },
-    { room: '5歲女孩房', category: 'furniture', name: 'SLÄKT 單人床框附收納子床 (90×200)', dim: '靠西牆橫擺・房門 90° 全開不碰撞', price: 8999 },
-    { room: '5歲女孩房', category: 'furniture', name: stage === 'now' ? 'MICKE 成長書桌 105×50＋兒童椅' : 'MICKE 青少年書桌 105×50＋電腦椅', dim: '靠北窗採光・書桌 NT$ 4,499＋座椅', price: 6489 },
-    { room: '5歲女孩房', category: 'cabinet',   name: `PAX / SMÅSTAD 衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, dim: '寬 120 × 深 55 × 高 230 cm', price: girlPaxPrice },
-    { room: '3歲男孩房', category: 'furniture', name: 'SLÄKT 單人床框附收納子床 (90×196)', dim: '靠西牆直擺・留 52 cm 房門開門緩衝', price: 8999 },
-    { room: '3歲男孩房', category: 'furniture', name: stage === 'now' ? 'MICKE 精巧書桌 73×50＋兒童椅' : 'MICKE 精巧書桌 73×50＋電競椅', dim: '南牆偏西獨立區・完全避開房門弧線', price: 4489 },
-    { room: '3歲男孩房', category: 'cabinet',   name: `SMÅSTAD / PAX 衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, dim: '寬 100 × 深 50 × 高 201 cm', price: boyPaxPrice }
+    ...(kidsBedMode === 'loft'
+      ? [
+          { room: '女孩房(架子床)', category: 'cabinet',   name: `SMÅSTAD 高腳架子床組（含床下衣櫃＋書桌・#${matSpec.id}）`, dim: '長 204 × 寬 98 × 高 182 cm（床下淨高 142 cm）', price: 20490 },
+          { room: '女孩房(架子床)', category: 'furniture', name: 'KALLAX 成長書架＋靠窗閱讀懶骨頭與人體工學椅', dim: '書架 112×39×77 cm・釋放整片北窗閱讀區', price: 5480 },
+          { room: '男孩房(架子床)', category: 'cabinet',   name: `SMÅSTAD 高腳架子床組（含床下衣櫃＋書桌・#${matSpec.id}）`, dim: '長 196 × 寬 98 × 高 182 cm（距房門 45 cm 零碰撞）', price: 19990 },
+          { room: '男孩房(架子床)', category: 'furniture', name: 'KALLAX 積木書架＋成長電腦椅', dim: '書架 77×39×77 cm・釋放中央 123×150 cm 大活動區', price: 4280 }
+        ]
+      : [
+          { room: '5歲女孩房', category: 'furniture', name: 'SLÄKT 單人床框附收納子床 (90×200)', dim: '靠西牆橫擺・房門 90° 全開不碰撞', price: 8999 },
+          { room: '5歲女孩房', category: 'furniture', name: stage === 'now' ? 'MICKE 成長書桌 105×50＋兒童椅' : 'MICKE 青少年書桌 105×50＋電腦椅', dim: '靠北窗採光・書桌 NT$ 4,499＋座椅', price: 6489 },
+          { room: '5歲女孩房', category: 'cabinet',   name: `PAX / SMÅSTAD 衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, dim: '寬 120 × 深 55 × 高 230 cm', price: girlPaxPrice },
+          { room: '3歲男孩房', category: 'furniture', name: 'SLÄKT 單人床框附收納子床 (90×196)', dim: '靠西牆直擺・留 52 cm 房門開門緩衝', price: 8999 },
+          { room: '3歲男孩房', category: 'furniture', name: stage === 'now' ? 'MICKE 精巧書桌 73×50＋兒童椅' : 'MICKE 精巧書桌 73×50＋電競椅', dim: '南牆偏西獨立區・完全避開房門弧線', price: 4489 },
+          { room: '3歲男孩房', category: 'cabinet',   name: `SMÅSTAD / PAX 衣櫃 (${doorMode === 'sliding' ? '有拉門' : '推開門'})`, dim: '寬 100 × 深 50 × 高 201 cm', price: boyPaxPrice }
+        ])
   ];
 
   return { group, animatableDoors, furnitureList };
@@ -1612,6 +1671,120 @@ function createStyleAccentPiece(styleSpec) {
  * - 'cloud_padded': Soft cloud-curved bouclé padded headboard
  * - 'industrial_iron': Black wrought-iron pipe headboard
  */
+/**
+ * IKEA SMÅSTAD Loft Bed (架子床 / 高腳床) with Integrated Under-Bed Wardrobe + Study Desk + Ladder!
+ * Local coordinates: length along X, depth along Z, front faces +Z (wardrobe on -X end, desk on +X center, ladder on +X front).
+ */
+function createSmastadLoftBed({ length, depth, frameColor, beddingColor, throwColor, doorMat, carcassMat, handleMat, chairColor }) {
+  const g = new THREE.Group();
+  const h = 1.82;
+  const deckY = 1.44;
+  addContactShadow(g, length + 0.14, depth + 0.14);
+
+  const frameMat = new THREE.MeshStandardMaterial({ color: frameColor, roughness: 0.48 });
+  const mattressMat = new THREE.MeshStandardMaterial({ color: '#FAF9F5', roughness: 0.88 });
+  const duvetMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', beddingColor, 2, 2), roughness: 0.90 });
+  const throwMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', throwColor, 2, 2), roughness: 0.94 });
+
+  // 4 Structural Corner Posts + Side End Panels
+  [[-length / 2 + 0.03, -depth / 2 + 0.03], [length / 2 - 0.03, -depth / 2 + 0.03],
+   [-length / 2 + 0.03, depth / 2 - 0.03],  [length / 2 - 0.03, depth / 2 - 0.03]].forEach(([px, pz]) => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, h, 0.055), frameMat);
+    post.position.set(px, h / 2, pz);
+    post.castShadow = true;
+    g.add(post);
+  });
+
+  // Upper Bed Platform + Safety Guardrails (Back, Left, Right, Front with Ladder Entry Cutout)
+  const deck = new THREE.Mesh(createRoundedBoxGeometry(length, 0.06, depth, 0.01), frameMat);
+  deck.position.set(0, deckY, 0);
+  deck.castShadow = true; deck.receiveShadow = true;
+  const railBack = new THREE.Mesh(createRoundedBoxGeometry(length, 0.36, 0.032, 0.008), frameMat);
+  railBack.position.set(0, deckY + 0.21, -depth / 2 + 0.016);
+  const railL = new THREE.Mesh(createRoundedBoxGeometry(0.032, 0.36, depth, 0.008), frameMat);
+  railL.position.set(-length / 2 + 0.016, deckY + 0.21, 0);
+  const railR = railL.clone(); railR.position.x = length / 2 - 0.016;
+  const railFront = new THREE.Mesh(createRoundedBoxGeometry(length - 0.44, 0.36, 0.032, 0.008), frameMat);
+  railFront.position.set(-0.22, deckY + 0.21, depth / 2 - 0.016);
+  g.add(deck, railBack, railL, railR, railFront);
+
+  // Upper Mattress + Duvet + Pillow
+  const matt = new THREE.Mesh(createRoundedBoxGeometry(length - 0.10, 0.16, depth - 0.10, 0.04), mattressMat);
+  matt.position.set(0, deckY + 0.11, 0);
+  const duvet = new THREE.Mesh(createRoundedBoxGeometry(length * 0.65, 0.09, depth - 0.08, 0.04), duvetMat);
+  duvet.position.set(length * 0.12, deckY + 0.18, 0);
+  const throwB = new THREE.Mesh(createRoundedBoxGeometry(length * 0.20, 0.04, depth - 0.06, 0.02), throwMat);
+  throwB.position.set(length * 0.32, deckY + 0.22, 0);
+  const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mattressMat);
+  pillow.scale.set(0.65, 0.30, 1.10);
+  pillow.position.set(-length / 2 + 0.28, deckY + 0.22, 0);
+  g.add(matt, duvet, throwB, pillow);
+
+  // UNDER-BED INTEGRATED 2-DOOR WARDROBE (Left/West End: W 0.72 × D 0.56 × H 1.40 m)
+  const wW = 0.72, wD = 0.56, wH = deckY - 0.03;
+  const wX = -length / 2 + wW / 2 + 0.05;
+  const wZ = -depth / 2 + wD / 2 + 0.04;
+  const wBody = new THREE.Mesh(createRoundedBoxGeometry(wW, wH, wD, 0.006), carcassMat);
+  wBody.position.set(wX, wH / 2, wZ);
+  wBody.castShadow = true; wBody.receiveShadow = true;
+  g.add(wBody);
+  [-0.175, 0.175].forEach((dx, idx) => {
+    const leaf = new THREE.Mesh(createRoundedBoxGeometry(wW / 2 - 0.012, wH - 0.04, 0.022, 0.004), doorMat);
+    leaf.position.set(wX + dx, wH / 2, wZ + wD / 2 + 0.01);
+    const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.16, 0.024), handleMat);
+    hdl.position.set(wX + dx + (idx === 0 ? 0.12 : -0.12), 0.88, wZ + wD / 2 + 0.026);
+    g.add(leaf, hdl);
+  });
+
+  // UNDER-BED INTEGRATED STUDY DESK + DRAWER PEDESTAL + CHAIR (Center/Right under bed!)
+  const dW = length - wW - 0.24, dD = 0.54;
+  const dX = wX + wW / 2 + dW / 2 + 0.04;
+  const dZ = -depth / 2 + dD / 2 + 0.04;
+  const dTop = new THREE.Mesh(createRoundedBoxGeometry(dW, 0.034, dD, 0.006), frameMat);
+  dTop.position.set(dX, 0.74, dZ);
+  const dPed = new THREE.Mesh(createRoundedBoxGeometry(0.32, 0.72, dD - 0.04, 0.005), doorMat);
+  dPed.position.set(dX + dW / 2 - 0.18, 0.36, dZ);
+  const dShelf = new THREE.Mesh(createRoundedBoxGeometry(dW - 0.06, 0.024, 0.22, 0.004), carcassMat);
+  dShelf.position.set(dX, 1.12, -depth / 2 + 0.14);
+  g.add(dTop, dPed, dShelf);
+
+  const chair = buildErgoChair(dX - 0.12, dZ + 0.32, chairColor, 0.84);
+  g.add(chair);
+
+  // SAFE FRONT CLIMBING LADDER (Right-Front edge)
+  const ladX = length / 2 - 0.24;
+  const ladZ = depth / 2 - 0.02;
+  [-0.17, 0.17].forEach(lx => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.035, deckY + 0.06, 0.045), frameMat);
+    rail.position.set(ladX + lx, (deckY + 0.06) / 2, ladZ);
+    g.add(rail);
+  });
+  for (let r = 0; r < 4; r++) {
+    const rung = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.028, 0.055), carcassMat);
+    rung.position.set(ladX, 0.30 + r * 0.32, ladZ);
+    g.add(rung);
+  }
+
+  return g;
+}
+
+function createKallaxShelf(w, d, h, doorMat, carcassMat) {
+  const g = new THREE.Group();
+  addContactShadow(g, w + 0.08, d + 0.08);
+  const frame = new THREE.Mesh(createRoundedBoxGeometry(w, h, d, 0.008), carcassMat);
+  frame.position.y = h / 2;
+  frame.castShadow = true; frame.receiveShadow = true;
+  g.add(frame);
+  const cols = w > 0.9 ? 3 : 2;
+  const cw = (w - 0.08) / cols;
+  for (let c = 0; c < cols; c++) {
+    const dr = new THREE.Mesh(createRoundedBoxGeometry(cw - 0.02, h / 2 - 0.04, 0.02, 0.004), doorMat);
+    dr.position.set(-w / 2 + 0.04 + (c + 0.5) * cw, h * 0.26, d / 2 + 0.006);
+    g.add(dr);
+  }
+  return g;
+}
+
 function createStyledBed(width, length, frameColor, beddingColor, throwColor, isDouble, bedShape, metalColor) {
   const g = new THREE.Group();
   addContactShadow(g, width + 0.22, length + 0.22);

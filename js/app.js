@@ -10,7 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=26';
 import { createArchitecture } from './architecture.js?v=26';
-import { createApartmentFurniture } from './furniture.js?v=28';
+import { createApartmentFurniture } from './furniture.js?v=29';
 
 const isMobileViewport = () => window.innerWidth <= 960;
 
@@ -22,6 +22,7 @@ const state = {
   diningLayout: 'island_dining', // 'island_dining' | 'bar_island' | 'study_island' | 'standard_table'
   pcLayout: 'desk_master_vanity', // 'desk_living_island' | 'desk_dual_wall' | 'desk_master_laptop' | 'desk_master_vanity' | 'desk_boyroom_study'
   guestBathMode: 'builder_east_full', // 'builder_east_full' | 'builder_east_stagger' | 'builder_living_south' | 'relocated_hidden' | 'relocated_standard'
+  kidsBedMode: 'standard', // 'standard' (SLÄKT 單人床) | 'loft' (SMÅSTAD 架子床＋床下衣櫃書桌)
   doorOpenRatio: 0,        // 0..1
   syncInteriorMat: true,
   stage: 'now',            // 'now' (2027) | 'future' (2037)
@@ -304,6 +305,7 @@ function rebuildScene() {
       diningLayout: state.diningLayout,
       pcLayout: state.pcLayout,
       guestBathMode: state.guestBathMode,
+      kidsBedMode: state.kidsBedMode,
       syncInteriorMat: state.syncInteriorMat,
       stage: state.stage
     });
@@ -516,6 +518,9 @@ function syncActiveUI() {
   document.querySelectorAll('#guestbath-layout-toggle .mode-card').forEach(el => {
     el.classList.toggle('active', el.dataset.gb === state.guestBathMode);
   });
+  document.querySelectorAll('#kidsbed-layout-toggle .mode-card').forEach(el => {
+    el.classList.toggle('active', el.dataset.kb === state.kidsBedMode);
+  });
   document.querySelectorAll('#stage-toggle button').forEach(el => {
     el.classList.toggle('active', el.dataset.stage === state.stage);
   });
@@ -623,6 +628,15 @@ function bindEvents() {
   document.querySelectorAll('#guestbath-layout-toggle .mode-card').forEach(btn => {
     btn.addEventListener('click', () => {
       state.guestBathMode = btn.dataset.gb;
+      syncActiveUI();
+      rebuildScene();
+    });
+  });
+
+  // Kids' Room Bed Mode Toggle (Standard SLÄKT vs. SMÅSTAD Loft Bed with Under-Bed Wardrobe & Desk!)
+  document.querySelectorAll('#kidsbed-layout-toggle .mode-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.kidsBedMode = btn.dataset.kb;
       syncActiveUI();
       rebuildScene();
     });

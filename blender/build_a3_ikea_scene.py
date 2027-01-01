@@ -444,19 +444,60 @@ def build_finalized_a3():
             add_cyl(f"Girl_ChairLeg_{lx}_{lz}", 0.66 + lx, 0.21, -3.38 + lz, 0.015, 0.42, white_trim)
     add_box("Girl_PAX", 2.155, 1.15, -3.42, 0.55, 2.30, 1.20, sage_door, bevel=0.005)
 
-    # Boy's Room (222.5 x 200 cm — Zero-Collision Desk shifted West!)
-    add_box("Boy_BedFrame", -0.23, 0.16, -0.72, 0.96, 0.28, 1.96, white_trim, bevel=0.015)
-    add_box("Boy_Mattress", -0.23, 0.36, -0.72, 0.90, 0.20, 1.88, bedding_white, bevel=0.04)
-    add_box("Boy_Duvet", -0.23, 0.43, -0.44, 0.92, 0.10, 1.28, bedding_blue, bevel=0.04)
-    add_sphere("Boy_Pillow", -0.23, 0.48, -1.44, 0.30, 0.10, 0.20, bedding_white)
-    add_box("Boy_DeskTop", 0.65, 0.74, 0.02, 0.73, 0.035, 0.48, white_trim, bevel=0.008)
-    add_box("Boy_DeskDrawers", 0.85, 0.36, 0.02, 0.32, 0.72, 0.46, white_trim)
-    add_box("Boy_ChairSeat", 0.50, 0.44, -0.20, 0.36, 0.045, 0.36, chair_dark, bevel=0.014)
-    add_box("Boy_ChairBack", 0.50, 0.62, -0.36, 0.34, 0.30, 0.04, chair_dark, bevel=0.012)
+    # Boy's Room Collection (Standard vs Loft Bed with Under-Bed Wardrobe & Desk!)
+    col_boy_std = bpy.data.collections.new("Boy_Room_Standard")
+    col_boy_loft = bpy.data.collections.new("Boy_Room_Loft")
+    bpy.context.scene.collection.children.link(col_boy_std)
+    bpy.context.scene.collection.children.link(col_boy_loft)
+
+    # Boy's Room Standard (222.5 x 200 cm — Zero-Collision Desk shifted West!)
+    add_box("Boy_BedFrame", -0.23, 0.16, -0.72, 0.96, 0.28, 1.96, white_trim, bevel=0.015, collection=col_boy_std)
+    add_box("Boy_Mattress", -0.23, 0.36, -0.72, 0.90, 0.20, 1.88, bedding_white, bevel=0.04, collection=col_boy_std)
+    add_box("Boy_Duvet", -0.23, 0.43, -0.44, 0.92, 0.10, 1.28, bedding_blue, bevel=0.04, collection=col_boy_std)
+    add_sphere("Boy_Pillow", -0.23, 0.48, -1.44, 0.30, 0.10, 0.20, bedding_white, collection=col_boy_std)
+    add_box("Boy_DeskTop", 0.65, 0.74, 0.02, 0.73, 0.035, 0.48, white_trim, bevel=0.008, collection=col_boy_std)
+    add_box("Boy_DeskDrawers", 0.85, 0.36, 0.02, 0.32, 0.72, 0.46, white_trim, collection=col_boy_std)
+    add_box("Boy_ChairSeat", 0.50, 0.44, -0.20, 0.36, 0.045, 0.36, chair_dark, bevel=0.014, collection=col_boy_std)
+    add_box("Boy_ChairBack", 0.50, 0.62, -0.36, 0.34, 0.30, 0.04, chair_dark, bevel=0.012, collection=col_boy_std)
     for lx in (-0.14, 0.14):
         for lz in (-0.14, 0.14):
-            add_cyl(f"Boy_ChairLeg_{lx}_{lz}", 0.50 + lx, 0.21, -0.20 + lz, 0.014, 0.42, metal_dark)
-    add_box("Boy_PAX", 0.96, 1.005, -1.45, 1.00, 2.01, 0.50, oak_door, bevel=0.005)
+            add_cyl(f"Boy_ChairLeg_{lx}_{lz}", 0.50 + lx, 0.21, -0.20 + lz, 0.014, 0.42, metal_dark, collection=col_boy_std)
+    add_box("Boy_PAX", 0.96, 1.005, -1.45, 1.00, 2.01, 0.50, oak_door, bevel=0.005, collection=col_boy_std)
+
+    # Boy's Room LOFT BED (SMÅSTAD High Loft Bed 98x196x182 cm along West wall + Under-Bed Wardrobe + Study Desk + Ladder!)
+    # 4 Corner Posts + Upper Deck + Guardrails + Bedding
+    for px in (-0.69, 0.23):
+        for pz in (-1.67, 0.23):
+            add_box(f"Loft_Post_{px}_{pz}", px, 0.91, pz, 0.055, 1.82, 0.055, white_trim, collection=col_boy_loft)
+    add_box("Loft_Deck", -0.23, 1.44, -0.72, 0.98, 0.06, 1.96, white_trim, bevel=0.008, collection=col_boy_loft)
+    add_box("Loft_RailW", -0.705, 1.65, -0.72, 0.032, 0.36, 1.96, white_trim, collection=col_boy_loft)
+    add_box("Loft_RailN", -0.23, 1.65, -1.685, 0.98, 0.36, 0.032, white_trim, collection=col_boy_loft)
+    add_box("Loft_RailS", -0.23, 1.65, 0.245, 0.98, 0.36, 0.032, white_trim, collection=col_boy_loft)
+    add_box("Loft_RailE", 0.245, 1.65, -0.94, 0.032, 0.36, 1.50, white_trim, collection=col_boy_loft)
+    add_box("Loft_Mattress", -0.23, 1.55, -0.72, 0.88, 0.16, 1.86, bedding_white, bevel=0.035, collection=col_boy_loft)
+    add_box("Loft_Duvet", -0.23, 1.62, -0.46, 0.90, 0.09, 1.24, bedding_blue, bevel=0.035, collection=col_boy_loft)
+    add_sphere("Loft_Pillow", -0.23, 1.66, -1.42, 0.28, 0.09, 0.18, bedding_white, collection=col_boy_loft)
+    # Under-Bed 2-Door Wardrobe (North half: X=-0.42, Z=-1.28, W 56 x L 76 x H 140 cm, facing East!)
+    add_box("Loft_WardBody", -0.42, 0.70, -1.28, 0.56, 1.40, 0.76, oak_door, bevel=0.005, collection=col_boy_loft)
+    add_box("Loft_WardDoorN", -0.13, 0.70, -1.47, 0.022, 1.36, 0.37, oak_door, bevel=0.004, collection=col_boy_loft)
+    add_box("Loft_WardDoorS", -0.13, 0.70, -1.09, 0.022, 1.36, 0.37, oak_door, bevel=0.004, collection=col_boy_loft)
+    add_box("Loft_WardHdlN", -0.11, 0.88, -1.32, 0.02, 0.16, 0.015, metal_dark, collection=col_boy_loft)
+    add_box("Loft_WardHdlS", -0.11, 0.88, -1.24, 0.02, 0.16, 0.015, metal_dark, collection=col_boy_loft)
+    # Under-Bed Integrated Study Desk + Drawer Pedestal + Chair (South half: Z=-0.86..0.10!)
+    add_box("Loft_DeskTop", -0.42, 0.74, -0.38, 0.54, 0.036, 0.96, white_trim, bevel=0.006, collection=col_boy_loft)
+    add_box("Loft_DeskPed", -0.42, 0.36, -0.06, 0.50, 0.72, 0.32, oak_door, bevel=0.004, collection=col_boy_loft)
+    add_box("Loft_DeskShelf", -0.58, 1.12, -0.38, 0.22, 0.024, 0.90, oak_panel, collection=col_boy_loft)
+    add_box("Loft_ChairSeat", 0.02, 0.44, -0.54, 0.36, 0.045, 0.36, chair_dark, bevel=0.014, collection=col_boy_loft)
+    add_box("Loft_ChairBack", 0.18, 0.64, -0.54, 0.04, 0.34, 0.34, chair_dark, bevel=0.012, collection=col_boy_loft)
+    add_cyl("Loft_ChairStem", 0.02, 0.22, -0.54, 0.022, 0.40, metal_dark, collection=col_boy_loft)
+    add_box("Loft_ChairBase", 0.02, 0.03, -0.54, 0.36, 0.03, 0.36, metal_dark, collection=col_boy_loft)
+    # Climbing Ladder (South-East front edge: Z=-0.02..0.22)
+    for lz in (-0.08, 0.20):
+        add_box(f"Loft_LadRail_{lz}", 0.245, 0.74, lz, 0.04, 1.48, 0.035, white_trim, collection=col_boy_loft)
+    for r in range(4):
+        add_box(f"Loft_LadRung_{r}", 0.245, 0.30 + r * 0.32, 0.06, 0.05, 0.028, 0.28, oak_panel, collection=col_boy_loft)
+    # Freed-up North-East KALLAX Book/Lego Shelf (X=1.04, Z=-1.50)
+    add_box("Loft_Kallax", 1.04, 0.385, -1.50, 0.77, 0.77, 0.39, oak_door, bevel=0.006, collection=col_boy_loft)
 
     # Master Bath & Guest Bath Fixtures + Balcony Washer & Plant
     add_cyl("MBath_Toilet", 5.84, 0.20, -0.46, 0.17, 0.40, ceramic_mat)
@@ -471,7 +512,7 @@ def build_finalized_a3():
     add_cyl("Balcony_Pot", -1.36, 0.15, 0.88, 0.15, 0.30, ceramic_mat)
     add_sphere("Balcony_Plant", -1.36, 0.56, 0.88, 0.28, 0.26, 0.28, jade_leaf)
 
-    return col_ceil, col_sliding, col_hinged
+    return col_ceil, col_sliding, col_hinged, col_boy_std, col_boy_loft
 
 
 def setup_cycles_lighting():
@@ -548,23 +589,32 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-dir", default="/Users/chihlinghsieh/Develop/antigravity/NewHomeDesign")
-    parser.add_argument("--only", default="all", help="all | master")
+    parser.add_argument("--only", default="all", help="all | master | loft")
     args = parser.parse_args(argv)
 
     clear_scene()
-    col_ceil, col_sliding, col_hinged = build_finalized_a3()
+    col_ceil, col_sliding, col_hinged, col_boy_std, col_boy_loft = build_finalized_a3()
     setup_cycles_lighting()
 
-    # 1. Export Finalized GLB (Sliding doors + ceiling included)
+    # 1. Export Finalized GLB (Sliding doors + ceiling + Standard boy room included)
     col_ceil.hide_render = False
     col_sliding.hide_render = False
     col_hinged.hide_render = True
     col_hinged.hide_viewport = True
-    glb_path = f"{args.out_dir}/assets/a3_cycles_scene.glb"
-    bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", export_apply=True, use_visible=True)
-    print(f"Exported {glb_path}")
+    col_boy_std.hide_render = False
+    col_boy_loft.hide_render = True
+    col_boy_loft.hide_viewport = True
+    if args.only != "loft":
+        glb_path = f"{args.out_dir}/assets/a3_cycles_scene.glb"
+        bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", export_apply=True, use_visible=True)
+        print(f"Exported {glb_path}")
 
     rdir = f"{args.out_dir}/renders"
+    if args.only == "loft":
+        col_boy_std.hide_render = True
+        col_boy_loft.hide_render = False
+        render_camera("Cam_12_KidsLoft", (1.34, 1.38, -0.45), (-0.30, 0.96, -0.82), 18.5, f"{rdir}/cycles_12_kids_loft.png")
+        return
     master_only = args.only == "master"
 
     # 01. Cutaway 3D Overview (Ceiling hidden so every room & walkway is crystal clear!)
