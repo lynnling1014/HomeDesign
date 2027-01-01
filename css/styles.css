@@ -46,6 +46,7 @@ html, body {
   height: 100%;
   display: block;
   outline: none;
+  touch-action: none;
 }
 
 /* 3D Projected Dimension Labels */
@@ -278,6 +279,17 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  transition: transform 0.24s ease, opacity 0.24s ease;
+}
+
+#left-panel.hidden {
+  transform: translateX(-340px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mobile-sheet-bar {
+  display: none;
 }
 
 #left-panel::-webkit-scrollbar, #right-panel::-webkit-scrollbar {
@@ -1270,6 +1282,145 @@ input[type="range"] {
   border-color: #69c28a;
   color: #9be8b8;
   font-weight: 700;
+}
+
+/* ==================== MOBILE & TABLET RESPONSIVE LAYOUT (<= 960px) ==================== */
+@media (max-width: 960px) {
+  #top-bar {
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .brand p {
+    display: none;
+  }
+
+  .brand h1 {
+    font-size: 13px;
+  }
+
+  .brand-badge {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .camera-presets {
+    order: 3;
+    width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .top-actions {
+    order: 2;
+    margin-left: auto;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Hide less-critical desktop text buttons in compact header; accessible inside sheets or scroll */
+  #btn-blender-glb,
+  #lighting-toggle {
+    display: none;
+  }
+
+  .cam-btn, .action-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  /* Slide-Up Bottom Sheets so 3D Canvas is 100% unobstructed by default! */
+  .mobile-sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    position: sticky;
+    top: -12px;
+    background: rgba(18, 21, 28, 0.96);
+    padding-top: 6px;
+    z-index: 5;
+  }
+
+  .mobile-sheet-bar strong {
+    font-size: 13.5px;
+    color: var(--accent);
+  }
+
+  #left-panel,
+  #right-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 70vh;
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    z-index: 35;
+    padding: 12px 14px 28px;
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.7);
+  }
+
+  #left-panel.hidden,
+  #right-panel.hidden {
+    transform: translateY(105%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #status-bar {
+    display: none;
+  }
+
+  .floating-card {
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 92vw;
+    max-width: 380px;
+  }
+
+  #walkthrough-hud {
+    bottom: 10px;
+    width: 95vw;
+    padding: 10px 12px;
+  }
+
+  .wt-title small {
+    display: none;
+  }
+
+  .wt-chapters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gallery-shell {
+    width: 100vw;
+    height: 94vh;
+    border-radius: 12px;
+  }
+
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .split-tag {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
 }
 
 .walkthrough-cta {

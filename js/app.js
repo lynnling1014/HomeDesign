@@ -12,6 +12,8 @@ import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalo
 import { createArchitecture } from './architecture.js?v=18';
 import { createApartmentFurniture } from './furniture.js?v=20';
 
+const isMobileViewport = () => window.innerWidth <= 960;
+
 // Application State
 const state = {
   styleId: 'japanese_muji',
@@ -25,7 +27,7 @@ const state = {
   stage: 'now',            // 'now' (2027) | 'future' (2037)
   lighting: 'day',         // 'day' | 'sunset' | 'night'
   cutaway: true,
-  showDims: true,
+  showDims: !isMobileViewport(),
   activeCam: 'overview',
   useBlenderGlb: false
 };
@@ -213,6 +215,11 @@ function setupLights() {
 }
 
 function setupPostProcessing() {
+  // Skip heavy GTAO post-processing on mobile devices so touch orbiting stays silky 60fps!
+  if (isMobileViewport()) {
+    composer = null;
+    return;
+  }
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
 
@@ -679,12 +686,54 @@ function bindEvents() {
     btnBlueprint.classList.remove('active');
   });
 
+  const leftPanel = document.getElementById('left-panel');
   const rightPanel = document.getElementById('right-panel');
+  const btnLeft = document.getElementById('btn-left-panel');
   const btnInfo = document.getElementById('btn-info');
+
+  // On mobile phones (<= 960px), start with BOTH panels collapsed so the 3D apartment is 100% visible!
+  if (isMobileViewport()) {
+    leftPanel.classList.add('hidden');
+    rightPanel.classList.add('hidden');
+    if (btnLeft) btnLeft.classList.remove('active');
+    if (btnInfo) btnInfo.classList.remove('active');
+    btnDims.classList.remove('active');
+  }
+
+  if (btnLeft) {
+    btnLeft.addEventListener('click', () => {
+      const hidden = leftPanel.classList.toggle('hidden');
+      btnLeft.classList.toggle('active', !hidden);
+      if (!hidden && isMobileViewport()) {
+        rightPanel.classList.add('hidden');
+        btnInfo.classList.remove('active');
+      }
+    });
+  }
+
   btnInfo.addEventListener('click', () => {
     const hidden = rightPanel.classList.toggle('hidden');
     btnInfo.classList.toggle('active', !hidden);
+    if (!hidden && isMobileViewport()) {
+      leftPanel.classList.add('hidden');
+      if (btnLeft) btnLeft.classList.remove('active');
+    }
   });
+
+  const closeLeftMobile = document.getElementById('close-left-mobile');
+  if (closeLeftMobile) {
+    closeLeftMobile.addEventListener('click', () => {
+      leftPanel.classList.add('hidden');
+      if (btnLeft) btnLeft.classList.remove('active');
+    });
+  }
+  const closeRightMobile = document.getElementById('close-right-mobile');
+  if (closeRightMobile) {
+    closeRightMobile.addEventListener('click', () => {
+      rightPanel.classList.add('hidden');
+      btnInfo.classList.remove('active');
+    });
+  }
 
   // ==================== WALKTHROUGH CONTROLS ====================
   const wtHud = document.getElementById('walkthrough-hud');

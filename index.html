@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A3 預售屋 3D 寫實室內設計 × IKEA 台灣全室模擬 (WebGL / Three.js)</title>
-  <link rel="stylesheet" href="css/styles.css?v=16" />
+  <link rel="stylesheet" href="css/styles.css?v=21" />
   <script type="importmap">
     {
       "imports": {
@@ -203,6 +203,7 @@
       </div>
 
       <div class="top-actions">
+        <button id="btn-left-panel" class="action-btn active" title="開關左側設計面板">⚙ 設計面板</button>
         <button id="btn-blender-glb" class="action-btn blender-cta" title="載入由 Blender Cycles 匯出的 3D .glb 場景模型">🧊 Blender GLB</button>
         <button id="btn-gallery-top" class="action-btn gallery-cta" title="檢視雜誌級攝影寫實效果圖與拉門／推開門對照">📷 寫實效果圖</button>
         <button id="btn-walkthrough" class="action-btn walkthrough-cta" title="啟動第一人稱實境漫遊（含天花板間接照明與自動導覽）">🎬 實境漫遊</button>
@@ -220,6 +221,10 @@
 
     <!-- Left Control Studio Panel -->
     <aside id="left-panel">
+      <div class="mobile-sheet-bar">
+        <strong>⚙ 室內設計與格局設定</strong>
+        <button id="close-left-mobile" class="wt-btn wt-exit-btn">✕ 收合看 3D</button>
+      </div>
       <button id="btn-walkthrough-left" class="walkthrough-hero-btn">
         🎬 啟動實境漫遊 Walkthrough
         <small>降板天花板＋面光源暖燈帶＋GTAO陰影＋線性吊燈</small>
@@ -368,6 +373,10 @@
 
     <!-- Right Info & IKEA Furniture Spec Drawer -->
     <aside id="right-panel">
+      <div class="mobile-sheet-bar">
+        <strong>📋 過道淨寬與 IKEA 報價清單</strong>
+        <button id="close-right-mobile" class="wt-btn wt-exit-btn">✕ 收合看 3D</button>
+      </div>
       <div class="right-header">
         <h2 id="info-style-title">日式無印風</h2>
         <span id="info-style-en" class="en-sub">Japanese Muji</span>
@@ -401,6 +410,6 @@
     </aside>
   </div>
 
-  <script type="module" src="js/app.js?v=20"></script>
+  <script type="module" src="js/app.js?v=21"></script>
 </body>
 </html>
