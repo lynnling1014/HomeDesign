@@ -146,9 +146,10 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     group.add(entryFortuneEast);
 
     if (guestBathMode === 'builder_living_south') {
+      // Trimmed cleanly to 110 cm (X=3.75..4.85) so it NEVER blocks the 91 cm walkway between Sofa and Island!
       const southStorage = createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec);
-      southStorage.position.set(3.85, 0, 2.74);
-      tagInfo(southStorage, '建商原位③紅利：客廳南牆滿櫃收納矮櫃', '寬 160 × 深 34 × 高 86 cm', '因客衛門維持在玄關側，客衛北牆成完整實牆，新增海量玩具與雜物收納');
+      southStorage.position.set(4.30, 0, 2.74);
+      tagInfo(southStorage, '建商原位③紅利：客廳南牆收納矮櫃', '寬 110 × 深 34 × 高 84 cm', '位於沙發南側牆面，左側留出 101 cm 寬敞過道不擋路');
       group.add(southStorage);
     }
   } else if (guestBathMode === 'builder_east_stagger') {
@@ -267,22 +268,23 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
   tagInfo(fridge, '雙門變頻大冰箱', '寬 68 × 深 64 × 高 182 cm', '與對面流理台保留 120 cm 黃金下廚走道');
   group.add(fridge);
 
-  // ==================== 3. LIVING ROOM (NO COFFEE TABLE -> 136 CM WIDE OPEN PLAY & FAMILY ZONE!) ====================
+  // ==================== 3. LIVING ROOM (NO COFFEE TABLE -> 121 CM PLAY ZONE + 91 CM WIDE WALKWAY BEHIND SOFA!) ====================
   const sofa = createStyledSofa(styleSpec);
   if (guestBathMode === 'relocated_hidden') {
     sofa.scale.set(0.89, 1, 1);
-    sofa.position.set(3.95, 0, 1.24);
+    sofa.position.set(4.10, 0, 1.24);
     sofa.rotation.y = Math.PI / 2;
-    tagInfo(sofa, `${styleSpec.sofaSeries}（188cm 精巧版）`, '寬 188 × 深 90 × 高 83 cm', '配合北側隱藏客衛門，南側保留 76 cm 寬敞客衛進出動線');
+    tagInfo(sofa, `${styleSpec.sofaSeries}（188cm 精巧版）`, '寬 188 × 深 90 × 高 83 cm', '後方留 91 cm 寬走道・南側保留 76 cm 寬敞客衛進出動線');
   } else if (guestBathMode === 'builder_living_south') {
-    sofa.scale.set(0.92, 1, 1);
-    sofa.position.set(3.95, 0, 1.38);
+    sofa.scale.set(0.88, 1, 1);
+    sofa.position.set(4.10, 0, 1.38);
     sofa.rotation.y = Math.PI / 2;
-    tagInfo(sofa, `${styleSpec.sofaSeries}（194cm 客廳版）`, '寬 194 × 深 90 × 高 83 cm', '前方不放茶几・南牆新增 160 cm 玩具收納矮櫃');
+    tagInfo(sofa, `${styleSpec.sofaSeries}（185cm 客廳版）`, '寬 185 × 深 90 × 高 83 cm', '後方留 91 cm 主走道・前方不放茶几・南牆設 110 cm 收納矮櫃');
   } else {
-    sofa.position.set(3.95, 0, 1.54);
+    sofa.scale.set(0.92, 1, 1);
+    sofa.position.set(4.10, 0, 1.56);
     sofa.rotation.y = Math.PI / 2;
-    tagInfo(sofa, styleSpec.sofaSeries, '寬 210 × 深 90 × 高 83 cm', isBuilderDoor ? '客衛門在玄關側，客廳完整享有 210 cm 大沙發與 136 cm 親子活動區' : '前方不放茶几，保留 136 cm 寬敞親子活動地毯區');
+    tagInfo(sofa, `${styleSpec.sofaSeries}（194cm 舒適版）`, '寬 194 × 深 90 × 高 83 cm', '後方留 91 cm 寬走道通往廚房與走道・前方 121 cm 親子活動區');
   }
   group.add(sofa);
 
@@ -291,22 +293,18 @@ export function createApartmentFurniture(styleSpec, matSpec, options) {
     map: getPatternTexture('rug', styleSpec.rugColor, 1, 1),
     roughness: 0.94
   });
-  const rug = new THREE.Mesh(createRoundedBoxGeometry(2.15, 0.016, 2.24, 0.006), rugMat);
-  rug.position.set(4.72, 0.009, 1.52);
+  const rug = new THREE.Mesh(createRoundedBoxGeometry(2.05, 0.016, 2.20, 0.006), rugMat);
+  rug.position.set(4.82, 0.009, 1.52);
   rug.receiveShadow = true;
-  tagInfo(rug, '客廳編織地毯（無茶几親子活動區）', '寬 215 × 深 224 cm', '過道淨寬達 136 cm，方便兩個小孩安心遊戲');
+  tagInfo(rug, '客廳編織地毯（無茶几親子活動區）', '寬 205 × 深 220 cm', '沙發前淨寬 121 cm，方便兩個小孩安心遊戲');
   group.add(rug);
 
   const lamp = createFloorLamp(styleSpec);
-  lamp.position.set(guestBathMode === 'builder_hidden' ? 5.74 : 3.95, 0, guestBathMode === 'builder_hidden' ? 2.66 : 0.25);
+  lamp.position.set(5.74, 0, 2.66);
   tagInfo(lamp, '造型暖光立燈', '直徑 32 × 高 166 cm', '客廳角落閱讀與夜間氣氛照明（零干涉）');
   group.add(lamp);
 
-  const plant1 = createPottedPlant(1.05);
-  // Placed cleanly at South-West Living / Guest Bath wall corner (X=3.22, Z=2.66) — NEVER clips into North wall desk!
-  plant1.position.set(3.22, 0, 2.66);
-  tagInfo(plant1, '室內觀葉植栽', '直徑 32 × 高 105 cm', '置於客廳南側牆角，不干涉任何書桌與走道');
-  group.add(plant1);
+  // Plant placed cleanly on Balcony (removed from living/dining walkway so zero obstruction!)
 
   // ==================== 4. DINING / KITCHEN ISLAND LAYOUT (4 DISTINCT SPATIAL DESIGNS!) ====================
   if (diningLayout === 'island_dining') {
@@ -567,11 +565,12 @@ function buildErgoChair(x, z, colorHex, scale = 1.0) {
 }
 
 /**
- * Builder Original Design ③ Bonus: Living Room South Wall Low Toy & Utility Storage Sideboard (160x34x86 cm)
+ * Builder Original Design ③ Bonus: Living Room South Wall Low Toy & Utility Storage Sideboard (110x34x84 cm)
+ * Positioned cleanly at X=3.75..4.85 so the entire 91 cm main corridor stays 100% open!
  */
 function createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec) {
   const g = new THREE.Group();
-  const w = 1.60, d = 0.34, h = 0.84;
+  const w = 1.10, d = 0.34, h = 0.84;
   addContactShadow(g, w + 0.08, d + 0.08);
   const topMat = new THREE.MeshStandardMaterial({ map: getWoodTexture(styleSpec.diningColor, 'wood_light', 1, 1), roughness: 0.40 });
   const body = new THREE.Mesh(createRoundedBoxGeometry(w, h - 0.04, d, 0.008), carcassMat);
@@ -580,11 +579,11 @@ function createSouthWallSideboard(doorMat, carcassMat, handleMat, styleSpec) {
   const top = new THREE.Mesh(createRoundedBoxGeometry(w + 0.02, 0.036, d + 0.02, 0.008), topMat);
   top.position.y = h - 0.018;
   g.add(body, top);
-  for (let i = 0; i < 4; i++) {
-    const f = new THREE.Mesh(createRoundedBoxGeometry(0.385, h - 0.08, 0.02, 0.004), doorMat);
-    f.position.set(-0.60 + i * 0.40, (h - 0.04) / 2, -d / 2 - 0.006);
+  for (let i = 0; i < 3; i++) {
+    const f = new THREE.Mesh(createRoundedBoxGeometry(0.355, h - 0.08, 0.02, 0.004), doorMat);
+    f.position.set(-0.36 + i * 0.36, (h - 0.04) / 2, -d / 2 - 0.006);
     const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.14, 0.022), handleMat);
-    hdl.position.set(-0.60 + i * 0.40 + (i % 2 === 0 ? 0.14 : -0.14), h - 0.22, -d / 2 - 0.02);
+    hdl.position.set(-0.36 + i * 0.36 + 0.12, h - 0.22, -d / 2 - 0.02);
     g.add(f, hdl);
   }
   return g;
@@ -1181,35 +1180,35 @@ function createIslandDiningCombo(styleSpec, doorMat, carcassMat, handleMat) {
   const seatMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', styleSpec.sofaColor, 1, 1), roughness: 0.84 });
   const glowMat = new THREE.MeshStandardMaterial({ color: '#FFF6E2', emissive: '#FFDF9E', emissiveIntensity: 1.7 });
 
-  // 1. High Storage Island Block (X=2.40, Z=1.92..2.82, W=0.72, L=0.90, H=0.90m)
-  const islandBody = new THREE.Mesh(createRoundedBoxGeometry(0.70, 0.86, 0.90, 0.01), carcassMat);
-  islandBody.position.set(2.40, 0.43, 2.37);
+  // 1. Compact High Storage Island Block (X=2.40, Z=2.24..2.84, W=0.68, L=0.60, H=0.90m — flush with kitchen counter!)
+  const islandBody = new THREE.Mesh(createRoundedBoxGeometry(0.66, 0.86, 0.60, 0.01), carcassMat);
+  islandBody.position.set(2.40, 0.43, 2.54);
   islandBody.castShadow = true; islandBody.receiveShadow = true;
-  const islandTop = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.04, 0.94, 0.012), stoneMat);
-  islandTop.position.set(2.40, 0.88, 2.37);
+  const islandTop = new THREE.Mesh(createRoundedBoxGeometry(0.70, 0.04, 0.64, 0.012), stoneMat);
+  islandTop.position.set(2.40, 0.88, 2.54);
   g.add(islandBody, islandTop);
 
-  // Island side storage drawers (facing East toward living room for easy access!)
+  // Island side storage drawers (facing East toward living room)
   for (let i = 0; i < 3; i++) {
-    const drw = new THREE.Mesh(createRoundedBoxGeometry(0.022, 0.24, 0.84, 0.004), doorMat);
-    drw.position.set(2.76, 0.18 + i * 0.26, 2.37);
-    const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, 0.18), handleMat);
-    hdl.position.set(2.78, 0.22 + i * 0.26, 2.37);
+    const drw = new THREE.Mesh(createRoundedBoxGeometry(0.022, 0.24, 0.56, 0.004), doorMat);
+    drw.position.set(2.74, 0.18 + i * 0.26, 2.54);
+    const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, 0.16), handleMat);
+    hdl.position.set(2.76, 0.22 + i * 0.26, 2.54);
     g.add(drw, hdl);
   }
 
-  // 2. Stepped-Down Integrated Dining Table (X=2.40, Z=0.66..1.92, W=0.72, L=1.26, H=0.74m)
-  const tableTop = new THREE.Mesh(createRoundedBoxGeometry(0.72, 0.045, 1.26, 0.014), woodMat);
-  tableTop.position.set(2.40, 0.74, 1.29);
+  // 2. Stepped-Down Integrated Dining Table (X=2.40, Z=1.32..2.24, W=0.68, L=0.92, H=0.74m)
+  //    -> LEAVES A HUGE 98 CM OPEN PLAZA NORTH OF TABLE (Z=0.34..1.32) + 91 CM WIDE CORRIDOR EAST TO SOFA (X=2.74..3.65)!
+  const tableTop = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.045, 0.96, 0.014), woodMat);
+  tableTop.position.set(2.40, 0.74, 1.78);
   tableTop.castShadow = true; tableTop.receiveShadow = true;
-  // Architectural waterfall/panel leg at North end
-  const endLeg = new THREE.Mesh(createRoundedBoxGeometry(0.66, 0.72, 0.05, 0.01), woodMat);
-  endLeg.position.set(2.40, 0.36, 0.70);
+  const endLeg = new THREE.Mesh(createRoundedBoxGeometry(0.62, 0.72, 0.045, 0.01), woodMat);
+  endLeg.position.set(2.40, 0.36, 1.34);
   endLeg.castShadow = true;
   g.add(tableTop, endLeg);
 
-  // 4 Ergonomic Chairs (2 on West, 2 on East)
-  [[1.90, 0.98, Math.PI / 2], [1.90, 1.56, Math.PI / 2], [2.90, 0.98, -Math.PI / 2], [2.90, 1.56, -Math.PI / 2]].forEach(([cx, cz, rot]) => {
+  // 4 Ergonomic Chairs neatly tucked (East side X=2.84 leaves 62 cm clear walkway behind chairs to Sofa X=3.65!)
+  [[1.94, 1.56, Math.PI / 2], [1.94, 2.02, Math.PI / 2], [2.84, 1.56, -Math.PI / 2], [2.84, 2.02, -Math.PI / 2]].forEach(([cx, cz, rot]) => {
     const c = buildDiningChair(woodMat, seatMat, false);
     c.position.set(cx, 0, cz);
     c.rotation.y = rot;
@@ -1217,10 +1216,10 @@ function createIslandDiningCombo(styleSpec, doorMat, carcassMat, handleMat) {
   });
 
   // Sleek Linear Warm Pendant above the Integrated Island-Dining Table
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 1.15), new THREE.MeshStandardMaterial({ color: styleSpec.metalColor, metalness: 0.75, roughness: 0.25 }));
-  bar.position.set(2.40, 1.88, 1.48);
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.018, 1.10), glowMat);
-  strip.position.set(2.40, 1.855, 1.48);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 1.05), new THREE.MeshStandardMaterial({ color: styleSpec.metalColor, metalness: 0.75, roughness: 0.25 }));
+  bar.position.set(2.40, 1.88, 1.92);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.018, 1.00), glowMat);
+  strip.position.set(2.40, 1.855, 1.92);
   g.add(bar, strip);
 
   return g;
@@ -1238,26 +1237,23 @@ function createHighBarIsland(styleSpec, doorMat, carcassMat, handleMat) {
   const metalMat = new THREE.MeshStandardMaterial({ color: styleSpec.metalColor, metalness: 0.75, roughness: 0.25 });
   const seatMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', styleSpec.sofaColor, 1, 1), roughness: 0.84 });
 
-  // Full 188 cm long High Storage Bar Island (X=2.40, Z=0.72..2.60, H=0.92m)
-  const cab = new THREE.Mesh(createRoundedBoxGeometry(0.46, 0.88, 1.84, 0.01), carcassMat);
-  cab.position.set(2.30, 0.44, 1.66);
+  // Compact 144 cm High Storage Bar Island (X=2.40, Z=1.34..2.78, H=0.92m -> leaves 98 cm open plaza North to Hallway & Kitchen!)
+  const cab = new THREE.Mesh(createRoundedBoxGeometry(0.46, 0.88, 1.40, 0.01), carcassMat);
+  cab.position.set(2.30, 0.44, 2.06);
   cab.castShadow = true;
-  // Overhanging Stone Bar Countertop (width 68 cm -> 22 cm knee overhang on East for barstools!)
-  const top = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.04, 1.88, 0.014), stoneMat);
-  top.position.set(2.40, 0.90, 1.66);
+  const top = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.04, 1.44, 0.014), stoneMat);
+  top.position.set(2.40, 0.90, 2.06);
   top.castShadow = true;
   g.add(cab, top);
 
-  // 4 Full-height storage doors on West side of island (facing kitchen!)
-  for (let i = 0; i < 4; i++) {
-    const d = new THREE.Mesh(createRoundedBoxGeometry(0.02, 0.82, 0.43, 0.004), doorMat);
-    d.position.set(2.06, 0.44, 0.98 + i * 0.45);
+  for (let i = 0; i < 3; i++) {
+    const d = new THREE.Mesh(createRoundedBoxGeometry(0.02, 0.82, 0.44, 0.004), doorMat);
+    d.position.set(2.06, 0.44, 1.60 + i * 0.46);
     g.add(d);
   }
 
-  // 4 Barstools neatly aligned on East side (X=2.84)
-  for (let i = 0; i < 4; i++) {
-    const bz = 0.96 + i * 0.46;
+  for (let i = 0; i < 3; i++) {
+    const bz = 1.60 + i * 0.46;
     const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.06, 18), seatMat);
     seat.position.set(2.84, 0.66, bz);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.64, 10), metalMat);
@@ -1281,36 +1277,34 @@ function createFamilyStudyIsland(styleSpec, doorMat, carcassMat) {
   });
   const seatMat = new THREE.MeshStandardMaterial({ map: getPatternTexture('fabric', styleSpec.sofaColor, 1, 1), roughness: 0.84 });
 
-  // Open Picture-Book & Toy Shelf Island End (Z=2.05..2.70, H=0.90m)
-  const shelfBody = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.88, 0.64, 0.012), carcassMat);
-  shelfBody.position.set(2.40, 0.44, 2.38);
-  const shelfTop = new THREE.Mesh(createRoundedBoxGeometry(0.78, 0.04, 0.68, 0.012), woodMat);
-  shelfTop.position.set(2.40, 0.90, 2.38);
+  // Open Picture-Book & Toy Shelf Island End (Z=2.24..2.84, H=0.90m — flush with kitchen counter!)
+  const shelfBody = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.88, 0.58, 0.012), carcassMat);
+  shelfBody.position.set(2.40, 0.44, 2.54);
+  const shelfTop = new THREE.Mesh(createRoundedBoxGeometry(0.72, 0.04, 0.62, 0.012), woodMat);
+  shelfTop.position.set(2.40, 0.90, 2.54);
   g.add(shelfBody, shelfTop);
 
-  // Colorful Kids' Books displayed on East-facing open cubbies
   const bookColors = ['#D98276', '#7BA08A', '#E2B86B', '#6E89A6', '#C898A6'];
   for (let i = 0; i < 5; i++) {
     const bk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.08), new THREE.MeshStandardMaterial({ color: bookColors[i], roughness: 0.7 }));
-    bk.position.set(2.78, 0.52, 2.18 + i * 0.10);
+    bk.position.set(2.75, 0.52, 2.34 + i * 0.10);
     g.add(bk);
   }
 
-  // Extended Shared Family Study/Dining Table (Z=0.72..2.04, H=0.74m)
-  const tableTop = new THREE.Mesh(createRoundedBoxGeometry(0.74, 0.045, 1.32, 0.014), woodMat);
-  tableTop.position.set(2.40, 0.74, 1.38);
+  // Extended Shared Family Study/Dining Table (Z=1.32..2.24, H=0.74m -> leaves 98 cm open plaza North!)
+  const tableTop = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.045, 0.96, 0.014), woodMat);
+  tableTop.position.set(2.40, 0.74, 1.78);
   tableTop.castShadow = true;
-  const leg = new THREE.Mesh(createRoundedBoxGeometry(0.68, 0.72, 0.05, 0.01), woodMat);
-  leg.position.set(2.40, 0.36, 0.76);
+  const leg = new THREE.Mesh(createRoundedBoxGeometry(0.62, 0.72, 0.045, 0.01), woodMat);
+  leg.position.set(2.40, 0.36, 1.34);
   g.add(tableTop, leg);
 
-  // Long Wooden Bench on West + 2 Chairs on East
-  const bench = new THREE.Mesh(createRoundedBoxGeometry(0.32, 0.04, 1.06, 0.012), woodMat);
-  bench.position.set(1.88, 0.44, 1.38);
+  const bench = new THREE.Mesh(createRoundedBoxGeometry(0.30, 0.04, 0.84, 0.012), woodMat);
+  bench.position.set(1.90, 0.44, 1.78);
   g.add(bench);
-  [1.04, 1.66].forEach(cz => {
+  [1.56, 2.02].forEach(cz => {
     const c = buildDiningChair(woodMat, seatMat, false);
-    c.position.set(2.90, 0, cz);
+    c.position.set(2.86, 0, cz);
     c.rotation.y = -Math.PI / 2;
     g.add(c);
   });

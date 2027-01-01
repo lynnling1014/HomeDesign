@@ -10,7 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A3_PLAN, CAMERA_PRESETS, DESIGN_STYLES, IKEA_MATERIALS } from './catalog.js?v=23';
 import { createArchitecture } from './architecture.js?v=23';
-import { createApartmentFurniture } from './furniture.js?v=23';
+import { createApartmentFurniture } from './furniture.js?v=24';
 
 const isMobileViewport = () => window.innerWidth <= 960;
 
@@ -365,10 +365,10 @@ function applyDoorOpenRatio(ratio) {
 }
 
 const AISLE_DIMENSIONS = [
-  { name: '玄關主走道', dim: '96.5 cm', pos: [5.78, 0.15, 3.85] },
-  { name: '客衛門前動線', dim: '76 cm', pos: [4.35, 0.15, 2.60] },
-  { name: '客廳無茶几活動區', dim: '136 cm', pos: [5.08, 0.15, 1.52] },
-  { name: '餐桌↔沙發過道', dim: '75 cm', pos: [3.12, 0.15, 1.15] },
+  { name: '玄關主走道', dim: '97 cm', pos: [5.50, 0.15, 3.85] },
+  { name: '客廳↔廚房主走道', dim: '91 cm', pos: [3.20, 0.15, 1.75] },
+  { name: '餐桌北側迴轉廣場', dim: '98 cm', pos: [2.25, 0.15, 0.85] },
+  { name: '客廳無茶几活動區', dim: '121 cm', pos: [5.15, 0.15, 1.52] },
   { name: '廚房黃金走道', dim: '120 cm', pos: [1.15, 0.15, 1.65] },
   { name: '中央走廊', dim: '83 cm', pos: [2.02, 0.15, -0.75] },
   { name: '主臥床尾走道', dim: '104 cm', pos: [3.65, 0.15, -1.25] },
